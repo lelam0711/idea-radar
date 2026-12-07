@@ -1,0 +1,49 @@
+[
+  {
+    "id": "standard-t-shirt", "label": "T-Shirt", "searchTerm": "shirt", "queryPattern": "\\b(?:t-?shirt|shirt|tee)s?\\b",
+    "index": "fashion-novelty", "browseNode": "12035955011",
+    "titlePattern": "\\bT[- ]?Shirts?$", "excludePattern": "\\b(?:Long[ -]Sleeve T[- ]?Shirts?|V[ -]Neck T[- ]?Shirts?|Raglan Baseball Tee)$"
+  },
+  {
+    "id": "long-sleeve", "label": "Long Sleeve", "searchTerm": "long sleeve", "queryPattern": "\\blong[ -]sleeve\\b",
+    "index": "fashion-novelty", "browseNode": "12035955011",
+    "titlePattern": "\\bLong[ -]Sleeve (?:T-Shirt|Shirt|Tee)$"
+  },
+  {
+    "id": "sweatshirt", "label": "Sweatshirt", "searchTerm": "sweatshirt", "queryPattern": "\\bsweatshirts?\\b",
+    "index": "fashion-novelty", "browseNode": "12035955011", "titlePattern": "\\bSweatshirt$"
+  },
+  {
+    "id": "hoodie", "label": "Hoodie", "searchTerm": "hoodie", "queryPattern": "\\bhoodies?\\b",
+    "index": "fashion-novelty", "browseNode": "12035955011", "titlePattern": "\\b(?:Pullover |Zip )?Hoodie$"
+  },
+  {
+    "id": "v-neck", "label": "V-Neck", "searchTerm": "v-neck", "queryPattern": "\\bv[ -]neck\\b",
+    "index": "fashion-novelty", "browseNode": "12035955011", "titlePattern": "\\bV[ -]Neck T-Shirt$"
+  },
+  {
+    "id": "raglan", "label": "Raglan", "searchTerm": "raglan", "queryPattern": "\\braglan\\b",
+    "index": "fashion-novelty", "browseNode": "12035955011", "titlePattern": "\\bRaglan Baseball Tee$"
+  },
+  {
+    "id": "tank-top", "label": "Tank Top", "searchTerm": "tank top", "queryPattern": "\\btank[ -]tops?\\b",
+    "index": "fashion-novelty", "browseNode": "12035955011", "titlePattern": "\\bTank Top$"
+  },
+  {
+    "id": "popsocket", "label": "Popsocket", "searchTerm": "popsockets", "queryPattern": "\\b(?:popsockets?|popgrip)\\b",
+    "index": "aps", "browseNode": null,
+    "titlePattern": "\\bPopSockets?\\b.*\\b(?:PopGrip|Grip and Stand)(?:\\b.*)?$"
+  },
+  {
+    "id": "case", "label": "Case", "searchTerm": "phone case", "queryPattern": "\\b(?:phone|iphone|galaxy)\\b.*\\bcases?\\b",
+    "index": "aps", "browseNode": null, "titlePattern": "\\b(?:iPhone|Samsung|Galaxy|Phone)\\b.*\\bCase$"
+  },
+  {
+    "id": "throw-pillow", "label": "Throw Pillow", "searchTerm": "throw pillow", "queryPattern": "\\bthrow pillows?\\b",
+    "index": "aps", "browseNode": null, "titlePattern": "\\bThrow Pillow(?:\\s*[,\\-]?\\s*\\d+\\s*[xX]\\s*\\d+.*)?$"
+  },
+  {
+    "id": "tote-bag", "label": "Tote Bag", "searchTerm": "tote bag", "queryPattern": "\\btote bags?\\b",
+    "index": "aps", "browseNode": null, "titlePattern": "\\bTote Bag$"
+  }
+]

@@ -1,0 +1,63 @@
+{
+  "input": {
+    "type": "keyword",
+    "value": "funny teacher shirt",
+    "items": [
+      {
+        "rank": 1,
+        "productId": "DEMO-001",
+        "productUrl": "https://example.com/products/demo-001",
+        "imageUrl": "https://example.com/images/demo-001.png",
+        "title": "She's A Teacher I Can Tell",
+        "analysis": {
+          "quote": "SHE'S A TEACHER I CAN TELL",
+          "quoteConfidence": 0.98,
+          "niches": ["teacher", "western"],
+          "audience": ["female teacher"],
+          "designDna": {
+            "composition": "centered quote with surrounding objects",
+            "typography": ["western serif", "display lettering"],
+            "objects": ["apple", "boots", "cactus", "notebook"],
+            "style": "western collage",
+            "complexity": "medium"
+          },
+          "quality": {
+            "readability": 0.92,
+            "compositionClarity": 0.84,
+            "extractability": 0.87,
+            "semanticCoherence": 0.9,
+            "extensibility": 0.88,
+            "originalityHeadroom": 0.76,
+            "redesignHdFit": 0.91,
+            "imageQuality": 0.9,
+            "artworkVisibility": 0.92,
+            "occlusion": 0.08
+          },
+          "marketSignals": {
+            "queryRelevance": 0.94,
+            "clusterFrequency": 12,
+            "visualUniqueness": 0.65
+          }
+        }
+      },
+      {
+        "rank": 2,
+        "productId": "DEMO-002",
+        "imageUrl": "https://example.com/images/demo-002.png",
+        "title": "Protected character teacher shirt",
+        "analysis": {
+          "quote": "BEST TEACHER",
+          "quoteConfidence": 0.9,
+          "niches": ["teacher"],
+          "riskFlags": {
+            "copyrightCharacter": true
+          }
+        }
+      }
+    ]
+  },
+  "context": {
+    "marketplace": "amazon",
+    "locale": "en-US"
+  }
+}

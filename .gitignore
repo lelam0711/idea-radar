@@ -1,0 +1,29 @@
+node_modules/
+.env
+coverage/
+*.log
+.runtime/
+
+# Local settings, private data and generated artifacts
+.env.*
+!.env.example
+.release*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/
+private-data/
+output/
+outputs/
+downloads/
+*.zip
+*.xlsx
+*.tmp
+Thumbs.db
+Desktop.ini
+
+# Authentication material must never be committed
+*.pem
+*.key
+credentials*.json
+secrets*.json

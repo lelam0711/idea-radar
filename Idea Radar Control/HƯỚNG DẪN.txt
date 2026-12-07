@@ -1,0 +1,31 @@
+IDEA RADAR — BỘ ĐIỀU KHIỂN
+===========================
+
+1. Start Idea Radar.cmd
+   Khởi động server và tự mở giao diện trong trình duyệt.
+   Nếu tool đã chạy, file này chỉ mở lại giao diện và không tạo server trùng.
+
+2. Stop Idea Radar.cmd
+   Đóng server Idea Radar.
+   Dữ liệu phiên và API key đã lưu không bị xóa.
+
+3. Restart Idea Radar.cmd
+   Đóng rồi khởi động lại server. Dùng sau khi cập nhật code hoặc khi tool bị lỗi.
+
+4. Open Idea Radar.cmd
+   Mở giao diện. Nếu server đang tắt, file này sẽ tự khởi động server trước.
+
+5. Status Idea Radar.cmd
+   Kiểm tra tool đang chạy hay đã đóng, xem PID và vị trí log.
+
+Địa chỉ tool:
+http://127.0.0.1:8787/
+
+Log kỹ thuật:
+..\.runtime\idea-radar.stdout.log
+..\.runtime\idea-radar.stderr.log
+
+Lưu ý:
+- Đóng tab trình duyệt KHÔNG đồng nghĩa với đóng server.
+- Stop/Restart không xóa phiên làm việc hoặc API key.
+- Không cần mở PowerShell hay chạy npm start thủ công.

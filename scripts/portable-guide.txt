@@ -1,0 +1,103 @@
+IDEA RADAR PORTABLE — HƯỚNG DẪN CHUYỂN MÁY VÀ SỬ DỤNG
+=====================================================
+
+1. PHẠM VI BẢN NÀY
+- Dành cho Windows 10/11, 64-bit. Có sẵn Node.js, Python và thư viện collector.
+- Máy mới vẫn cần Chrome để chạy Companion, Edge để Merch Spy tự tìm refs,
+  và Internet để truy cập Amazon, Etsy, Bodong, Gemini và các link ảnh.
+- Chỉ mang Candidate Pool/phiên ứng viên còn được lưu trên server và thư viện
+  Etsy (listing, shop theo dõi, bộ lọc). Xem số lượng trong PORTABLE-RELEASE.json.
+- KHÔNG mang PNG output, Output Review, lịch sử job, queue, lịch quét, API key,
+  Chrome profile, cookie hoặc mật khẩu. Phiên đã xóa không được khôi phục.
+- Ảnh đầu vào đã upload và còn được candidate tham chiếu được giữ lại.
+  Ảnh/link của marketplace vẫn phụ thuộc server nguồn; đây không phải bản mirror.
+
+2. LẦN ĐẦU TRÊN MÁY MỚI
+1) Giải nén TOÀN BỘ ZIP, ví dụ C:\Tools\IdeaRadar. Không chạy trực tiếp trong ZIP.
+2) Chạy CHECK IDEA RADAR.cmd. Phải hiện Runtime OK.
+3) Đóng các bản Idea Radar khác đang dùng cổng 8787.
+4) Chạy START IDEA RADAR.cmd; mở http://127.0.0.1:8787 nếu trình duyệt chưa mở.
+5) Trong Chrome mở chrome://extensions, bật Developer mode, chọn Load unpacked,
+   trỏ tới folder extension trong bản đã giải nén. Không chọn file ZIP.
+6) Mở popup Idea Radar Companion, kết nối tới http://127.0.0.1:8787 và nhập
+   mã ghép nối của bản Idea Radar trên máy mới. Không dùng mã của máy cũ.
+7) Đăng nhập Bodong bằng tài khoản của bạn. Cần đủ credit để tạo ảnh.
+8) Nếu dùng AI của Template Series, thêm lại Gemini API key trong phần cấu hình.
+   API key cũ không được xuất theo yêu cầu chỉ giữ candidates/library.
+
+3. KHỞI ĐỘNG, DỪNG VÀ RESTART
+- START IDEA RADAR.cmd: mở server kèm host giám sát và mở giao diện.
+- STOP IDEA RADAR.cmd: đóng server/host của đúng folder portable này.
+- RESTART IDEA RADAR.cmd: khởi động lại server của folder này.
+- OPEN IDEA RADAR.cmd: mở giao diện đang chạy.
+- STATUS IDEA RADAR.cmd: xem trạng thái server.
+- Các nút tương tự nằm trong folder Idea Radar Control.
+- Chỉ chạy một bản trên cổng 8787. Không đổi tên/di chuyển folder khi đang chạy.
+- Máy phải bật, không ngủ; server và Chrome phải chạy khi đang điều phối job.
+- Không tắt bảo vệ Windows hoặc bỏ qua cảnh báo bảo mật để chạy file không rõ nguồn.
+
+4. DỮ LIỆU VÀ SAO LƯU
+- Dữ liệu portable nằm trong data ngay cạnh các file CMD; không cần import
+  vào AppData và không ghi đè dữ liệu Idea Radar đã có trên máy mới.
+- Dữ liệu giữ sau khi refresh/đóng tool/tắt máy. Xóa trong ứng dụng là xóa thật.
+- Muốn sao lưu: chờ job xong, bấm STOP, rồi sao chép/ZIP toàn bộ folder này.
+- Không chạy npm run release:clean hoặc tự xóa folder data.
+- Dùng bản START ở root này, không dùng shortcut cũ trỏ sang bản khác.
+- Tệp chỉ số/chứng thực trong MANIFEST-SHA256.json dùng kiểm tra gói ban đầu;
+  sau khi sử dụng, data thay đổi là bình thường.
+
+5. MERCH SPY
+- Nhập keyword hoặc Search URL; chọn Product profile, Sort và bộ lọc.
+- Featured và T-Shirt là mặc định cho phiên mới.
+- Include/Exclude terms nằm trong Mở rộng query, mặc định đóng.
+- 50+: giá > $15, sales >= 50/30 ngày.
+- Nhánh exact-title <= 1000 và >= 1000 dùng thêm truy vấn nguyên văn title;
+  đúng 1000 đạt cả hai. Thiếu dữ liệu không được coi là đạt.
+- Bấm tìm refs, chờ Edge đặt ZIP US và quét. Nếu gặp xác minh, thao tác thủ công;
+  không cố vượt chặn. Lần chạy đầu Selenium có thể cần tải EdgeDriver phù hợp.
+
+6. ETSY SPY
+- Có chế độ tìm shop từ keyword và quét thẳng listing trong kết quả keyword.
+- Có cập nhật toàn bộ shop, cập nhật riêng từng nhóm sales, và rà soát listing.
+- Total sales là tổng sales của shop, khác bought 24h của listing.
+- Nhóm 1: 0–5000; nhóm 2: >5000–10000; nhóm 3: >10000–20000;
+  nhóm 4: >20000–50000; nhóm 5: >50000–100000; nhóm 6: >100000.
+- Chưa đọc được sales thì ở nhóm Chưa có dữ liệu sales; không coi là 0.
+- Dùng cập nhật nhóm chưa có dữ liệu để bổ sung sales cho shop cũ.
+- Thêm shop thủ công: nhập tên/link shop, mỗi dòng một shop; nút thêm chỉ lưu
+  danh sách, không tự chạy quét. Shop sẽ được xác minh khi quét.
+- Bộ lọc hiện tại vẫn áp dụng, gồm bỏ shop quét thành công nhưng không có
+  candidate hợp lệ nếu đang bật tự loại shop rỗng.
+- Khi Etsy yêu cầu xác minh, tool tạm dừng. Xử lý trên trình duyệt rồi tiếp tục.
+- Nhịp quét, khoảng nghỉ và cấu hình lịch tự động có thể chỉnh trong sidebar.
+
+7. QUEUE VÀ BODONG
+- Tick candidates, tạo biến thể Auto/Style hoặc đưa vào queue. Không cần Vision
+  để chạy các mode chỉ dùng ảnh. Template Series dùng cho text/number series.
+- Các cách chạy tuần tự, song song 5 worker và lên lịch có thể chọn trong Prompt Lab.
+- Không đóng các tab worker trong lúc đang chạy. Tab không cần được click để điền.
+- Output Review tổng hợp kết quả; không dùng output Vision QA.
+- Retry lỗi kỹ thuật và nối lại chuỗi dùng giới hạn cấu hình của bạn.
+- Bản chuyển máy không tự chạy lại job cũ; hãy tạo/duyệt queue mới trước khi gửi.
+
+8. TẢI OUTPUT MỚI
+- Chọn các output cần tải rồi bấm tải PNG. Chọn thư mục lưu trên máy mới.
+- Quyền chọn folder/download trên Chrome không mang từ máy cũ sang được.
+- Ảnh output cũ không có trong gói này theo yêu cầu.
+
+9. XỬ LÝ SỰ CỐ
+- Failed to fetch: dùng STATUS, kiểm tra server/port; nếu không có job đang chạy
+  thì thử RESTART. Xem .runtime/idea-radar.stderr.log và idea-radar.host.log.
+- Companion sai phiên bản: Reload đúng extension trong folder bản này rồi
+  refresh Idea Radar; kiểm tra mã ghép nối và địa chỉ 127.0.0.1:8787.
+- Python thiếu module: chạy CHECK; nếu lỗi, giải nén lại đầy đủ runtime từ ZIP.
+- Không có ảnh: kiểm tra mạng/link nguồn; thư viện lưu URL chứ không mirror
+  toàn bộ ảnh Amazon/Etsy. Một link nguồn bị xóa không có nghĩa dữ liệu bị mất.
+- Server thấy dữ liệu khác: thường là bản khác đang chiếm cổng 8787 hoặc bạn
+  đã mở shortcut cũ. Đóng bản đó rồi START đúng folder portable này.
+
+10. BẢO MẬT VÀ GIỚI HẠN
+- Gói có dữ liệu nghiên cứu riêng của bạn; không đăng công khai ZIP có data.
+- Login/cookie/API key không được chuyển. Không nhập bí mật vào file hướng dẫn.
+- Python và Node đã kèm giấy phép; giấy phép các thư viện nằm trong runtime.
+- Máy khác/nền tảng khác chưa được kiểm nghiệm; bản này không dành cho macOS/Linux.

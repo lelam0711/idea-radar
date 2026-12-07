@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Idea Radar · POD Candidate Engine</title>
+  <link rel="stylesheet" href="/styles.css?v=20261011-no-candidate-vision">
+  <link rel="stylesheet" href="/font-fix.css?v=20261028-etsy-shop-groups">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Idea Radar home"><span class="brand-mark">IR</span><span>Idea Radar</span></a>
+    <nav><button class="nav-active" data-view="discover">Merch Spy</button><button data-view="etsy-spy">Etsy Spy</button><button data-view="prompt-lab">Prompt Lab</button><button data-view="output-review">Output Review <span id="output-review-count">0</span></button></nav>
+    <div class="run-controls">
+      <select id="run-selector" aria-label="Phiên làm việc"><option value="">Phiên mới</option></select>
+      <button id="new-run" type="button" title="Tạo phiên mới">＋</button>
+      <button id="delete-run" type="button" title="Xóa phiên hiện tại">×</button>
+      <small id="run-save-status"></small>
+    </div>
+    <div class="status"><span></span> Engine online</div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div><p class="eyebrow">POD RESEARCH WORKSPACE</p><h1>Từ market signal đến<br><em>design-ready idea.</em></h1></div>
+      <p class="hero-copy">Tạo query tìm refs, gom candidate từ nhiều dạng đầu vào và biết ngay mẫu nào đáng đưa sang Redesign HD.</p>
+    </section>
+
+    <section id="discover-view" class="workspace">
+      <aside class="control-panel" tabindex="0" aria-label="Nguồn đầu vào Merch Spy">
+        <div class="section-heading"><span>01</span><div><h2>Nguồn đầu vào</h2><p>Chọn cách bạn bắt đầu</p></div></div>
+        <div class="source-tabs" role="tablist">
+          <button class="active" data-mode="keyword">Keyword</button>
+          <button data-mode="search_result_url">Search URL</button>
+          <button data-mode="product_url">Product</button>
+          <button data-mode="image_url">Image</button>
+        </div>
+
+        <label>Trình duyệt quét<select id="merch-browser"><option value="chrome" selected>Chrome hiện tại · mặc định</option><option value="edge">Edge · dự phòng thủ công</option></select></label>
+        <button type="button" class="secondary" id="merch-open-worker">Mở cửa sổ Chrome quét Amazon</button>
+        <div id="merch-chrome-actions" hidden><button type="button" class="secondary" id="merch-chrome-resume">Tiếp tục quét Chrome</button><button type="button" class="secondary danger" id="merch-chrome-cancel">Dừng quét</button></div>
+        <form id="query-form">
+          <label>Cách lấy candidates<select id="merch-collection-mode"><option value="search_results">Kết quả tìm kiếm</option><option value="related_products">Sản phẩm liên quan · trong từng listing</option></select></label>
+          <div id="merch-related-options" hidden><small class="field-help">Mỗi listing nguồn đọc tối đa 8 vị trí đầu từ dãy related (kể cả tên Deals on related products). Chỉ giữ sản phẩm Merch đúng loại đã chọn, lọc trùng và brand/bản quyền. Cho phép Sponsored trong dãy related; trang tìm kiếm vẫn loại quảng cáo.</small></div>
+          <label>Từ khóa chính<input id="keyword" required></label>
+          <div class="field-grid">
+            <label>Marketplace<select id="marketplace"><option value="amazon-us">Amazon US</option><option value="amazon-uk">Amazon UK</option><option value="amazon-de">Amazon DE</option></select></label>
+            <label>Sort<select id="sort"><option value="featured" selected>Featured</option><option value="price_low">Price: Low to High</option><option value="price_high">Price: High to Low</option><option value="reviews">Avg. Customer Review</option><option value="newest">Newest Arrivals</option><option value="best_sellers">Best Sellers</option></select></label>
+          </div>
+          <label>Product profile<select id="product-type"><option value="standard-t-shirt" selected>T-Shirt</option><option value="long-sleeve">Long Sleeve</option><option value="sweatshirt">Sweatshirt</option><option value="hoodie">Hoodie</option><option value="v-neck">V-Neck</option><option value="raglan">Raglan</option><option value="tank-top">Tank Top</option><option value="popsocket">Popsocket</option><option value="case">Case</option><option value="throw-pillow">Throw Pillow</option><option value="tote-bag">Tote Bag</option></select></label>
+          <div class="field-grid">
+            <label><span id="merch-candidate-target-label">Số candidates mong muốn</span><input id="candidate-limit" type="number" min="1" max="100" value="30"><small id="merch-candidate-target-help" class="field-help">Dừng sớm khi đã lấy đủ.</small></label>
+            <label>Số trang tối đa<input id="pages" type="number" min="1" max="10" value="3"><small class="field-help">Quét thêm nếu chưa đủ.</small></label>
+          </div>
+          <label>Candidate filter profile<select id="filter-profile"><option value="balanced">Cân bằng</option><option value="focused">Khớp chặt</option><option value="exact_phrase">Cụm từ chính xác</option><option value="potential_50_plus">50+ · Giá &gt; $15 · sales ≥ 50/30 days</option><option value="potential_standard">50+ · Giá &gt; $15 · sales ≥ 50/30 days · exact-title ≤ 1000</option><option value="potential_strict">50+ · Giá &gt; $15 · sales ≥ 50/30 days · exact-title ≥ 1000</option></select><small id="filter-profile-help" class="field-help"></small></label>
+          <details id="query-advanced"><summary>Mở rộng query</summary>
+            <label>Include terms<input id="include"></label>
+            <label>Exclude terms<input id="exclude"></label>
+            <div class="field-grid detail-fields"><label>Audience<input id="audience"></label><label>Style<input id="style"></label></div>
+            <label>Occasion<input id="occasion"></label>
+          </details>
+          <button id="collect-auto" class="primary collect-primary" type="button"><span>✦</span> Tìm refs tự động</button>
+          <button class="query-only" type="submit">Chỉ tạo query để kiểm tra</button>
+          <div id="collector-status" class="collector-status" hidden></div>
+        </form>
+
+        <form id="direct-form" hidden>
+          <label id="direct-label">URL đầu vào<input id="direct-value" type="url"></label>
+          <div id="search-url-options" class="field-grid direct-search-options" hidden>
+            <label>Product profile<select id="direct-product-type"><option value="standard-t-shirt" selected>T-Shirt</option><option value="long-sleeve">Long Sleeve</option><option value="sweatshirt">Sweatshirt</option><option value="hoodie">Hoodie</option><option value="v-neck">V-Neck</option><option value="raglan">Raglan</option><option value="tank-top">Tank Top</option><option value="popsocket">Popsocket</option><option value="case">Case</option><option value="throw-pillow">Throw Pillow</option><option value="tote-bag">Tote Bag</option></select></label>
+            <label>Số candidates mong muốn<input id="direct-candidate-limit" type="number" min="1" max="100" value="30"></label>
+            <label>Số trang tối đa<input id="direct-pages" type="number" min="1" max="10" value="3"></label>
+          </div>
+          <label id="direct-filter-options" hidden>Bộ lọc candidate<select id="direct-filter-profile"><option value="balanced">Cân bằng</option><option value="focused">Khớp chặt</option><option value="exact_phrase">Cụm từ chính xác</option><option value="potential_50_plus">50+ · Giá &gt; $15 · sales ≥ 50/30 days</option><option value="potential_standard">50+ · Giá &gt; $15 · sales ≥ 50/30 days · exact-title ≤ 1000</option><option value="potential_strict">50+ · Giá &gt; $15 · sales ≥ 50/30 days · exact-title ≥ 1000</option></select></label>
+          <button id="direct-submit" class="primary" type="submit"><span>✦</span> Đưa vào Candidate Pool</button>
+          <div id="direct-collector-status" class="collector-status" hidden></div>
+        </form>
+
+        <div class="divider"><span>SAU KHI CÓ REFS</span></div>
+        <label>Candidate refs <small>mỗi dòng một URL</small><textarea id="refs" rows="4"></textarea></label>
+        <div class="button-row"><button id="analyze" class="secondary">Đưa refs vào board</button><button id="demo" class="ghost">Xem dữ liệu mẫu</button></div>
+        <p class="vision-note">Candidates dùng tín hiệu marketplace và có thể đưa thẳng vào Redesign Auto/Style.</p>
+        <details class="vision-settings">
+          <summary>Gemini cho Template Series</summary>
+          <label>Provider<select id="vision-provider"><option value="gemini">Gemini</option></select></label>
+          <label>Model<input id="vision-model" value="gemini-2.5-flash-lite"></label>
+          <label>Tên key<input id="vision-key-label" autocomplete="off"></label>
+          <label>API key<input id="vision-api-key" type="password" autocomplete="off"></label>
+          <button id="save-vision-config" class="query-only" type="button">Thêm key vào pool</button>
+          <p id="vision-config-status" class="vision-note">Chưa cấu hình</p>
+          <div id="vision-key-list" class="vision-key-list"></div>
+        </details>
+      </aside>
+
+      <section class="results-panel">
+        <div id="query-plan" class="query-plan empty-plan">
+          <div><p class="eyebrow">QUERY PLAN</p><h2>Chưa tạo query</h2><p>Thiết lập keyword và bộ lọc để tạo các đường tìm refs.</p></div>
+          <span class="plan-icon">⌕</span>
+        </div>
+
+        <div class="board-header">
+          <div><p id="candidate-board-eyebrow" class="eyebrow">CANDIDATE BOARD</p><h2 id="candidate-board-title">Redesign candidates</h2></div>
+          <div class="board-actions">
+            <button id="candidate-select-visible" class="vision-action" type="button">Tick tất cả</button>
+            <button id="vision-clear-selection" class="vision-action" type="button">Bỏ tick</button>
+            <span id="vision-selection-summary" class="vision-selection-summary">Đã tick 0</span>
+          </div>
+        </div>
+        <div class="candidate-selection-actions">
+          <div><strong>Đưa candidates vào queue</strong><small>Tick mẫu → chọn Auto hoặc Style → đưa thẳng vào queue.</small></div>
+          <select id="candidate-promptless-mode" aria-label="Mode cho candidates"><option value="redesign_auto">Redesign Auto · VIP ưu tiên</option><option value="redesign_style">Redesign Style · VIP</option></select>
+          <button id="add-selected-promptless" class="vision-action" type="button" disabled>Đưa ảnh đã tick vào Queue</button>
+          <button id="remove-selected-candidates" class="vision-action danger" type="button" disabled>Loại mẫu đã tick</button>
+        </div>
+        <details id="variant-factory" class="variant-factory">
+          <summary><div><strong>Nhân bản Redesign Auto</strong><small>Tick một hoặc nhiều candidate; chọn số bản Auto cho mỗi mẫu rồi thêm vào queue.</small></div><span id="variant-source-status">Chưa chọn mẫu</span></summary>
+          <div class="variant-factory-grid">
+            <section>
+              <div><strong>Redesign Auto · hoàn toàn tự động</strong><small>Mỗi bản là một job độc lập. Bodong tự quyết định cách redesign, không có mức thay đổi %.</small></div>
+              <div class="variant-auto-fields">
+                <label>Số bản Auto mỗi mẫu<input id="variant-auto-copies" type="number" min="1" max="100" step="1" value="3"></label>
+                <span>Tối đa <b>100 job</b> trong một lần thêm.</span>
+              </div>
+              <button id="create-auto-variants" class="vision-action" type="button" disabled>Thêm vào queue Auto</button>
+            </section>
+            <section>
+              <div><strong>Redesign Style · VIP · nhiều phong cách</strong><small>Mỗi phong cách đã tick tạo một job riêng với cùng ảnh nguồn.</small></div>
+              <div id="variant-style-options" class="variant-style-options">
+                <label><input type="checkbox" value="Retro Vintage">Retro Vintage</label>
+                <label><input type="checkbox" value="Vintage Bootleg (90s)">Vintage Bootleg (90s)</label>
+                <label><input type="checkbox" value="Distressed Grunge">Distressed Grunge</label>
+                <label><input type="checkbox" value="Retro Sunset">Retro Sunset</label>
+                <label><input type="checkbox" value="Groovy 70s">Groovy 70s</label>
+                <label><input type="checkbox" value="Y2K">Y2K</label>
+                <label><input type="checkbox" value="Vaporwave">Vaporwave</label>
+                <label><input type="checkbox" value="Cartoon">Cartoon</label>
+                <label><input type="checkbox" value="Kawaii / Chibi">Kawaii / Chibi</label>
+                <label><input type="checkbox" value="Anime / Manga">Anime / Manga</label>
+                <label><input type="checkbox" value="Comic / Halftone">Comic / Halftone</label>
+              </div>
+              <button id="create-style-variants" class="vision-action" type="button" disabled>Thêm vào queue Style</button>
+            </section>
+          </div>
+        </details>
+        <div class="metrics">
+          <article><span>Đã tìm thấy</span><strong id="metric-total">0</strong><small>unique refs</small></article>
+          <article><span>Đã tick</span><strong id="metric-selected">0</strong><small>selected candidates</small></article>
+          <article><span>Có ảnh nguồn</span><strong id="metric-images">0</strong><small>ready for Bodong</small></article>
+          <article><span>Trong queue</span><strong id="metric-queue">0</strong><small>current session</small></article>
+        </div>
+
+        <div id="candidate-grid" class="candidate-grid">
+          <div class="empty-state"><span>◇</span><h3>Candidate Pool đang trống</h3><p>Tạo query, dán refs hoặc dùng dữ liệu mẫu để xem scoring hoạt động.</p></div>
+        </div>
+      </section>
+    </section>
+
+    <section id="etsy-spy-view" class="etsy-spy-view" hidden>
+      <div class="etsy-spy-header">
+        <div><p class="eyebrow">ETSY MARKET SPY</p><h2>Từ keyword đến listing đang được quan tâm</h2><p>Chọn thứ tự quét trong shop hoặc kiểm tra trực tiếp các listing xuất hiện trong kết quả keyword.</p></div>
+        <span class="plan-icon">⌕</span>
+      </div>
+      <div class="etsy-spy-layout">
+        <aside class="etsy-spy-control">
+          <div class="etsy-discovery-fields">
+            <label class="etsy-scan-mode-field">Cách quét keyword<select id="etsy-keyword-scan-mode"><option value="shops">Tìm shop → quét listing</option><option value="search_results">Quét thẳng kết quả tìm kiếm</option></select></label>
+            <label id="etsy-shop-sort-field" class="etsy-scan-mode-field">Thứ tự listing trong shop<select id="etsy-shop-sort"><option value="date_desc">Most Recent</option><option value="custom">Relevance · mặc định của shop</option></select><small>Áp dụng khi quét shop mới và cập nhật các shop đang theo dõi.</small></label>
+            <label class="etsy-keyword-field"><span class="etsy-field-caption">Keyword Etsy</span><input id="etsy-keyword" placeholder="christmas shirt"></label>
+            <label id="etsy-shop-target-field"><span class="etsy-field-caption">Số shop cần tìm</span><input id="etsy-shop-target" type="number" min="1" max="30" step="1" value="8"></label>
+            <label id="etsy-listing-target-field" hidden><span class="etsy-field-caption">Number of Listing</span><input id="etsy-listing-target" type="number" min="1" max="100" step="1" value="30"></label>
+            <small id="etsy-target-help" class="etsy-target-help">1–30 shop · số lớn sẽ chạy lâu hơn.</small>
+          </div>
+          <button id="etsy-start-scan" class="primary" type="button"><span>✦</span> Tìm shop &amp; quét listing</button>
+          <button id="etsy-refresh-all" class="query-only" type="button">Cập nhật toàn bộ shop đã theo dõi</button>
+          <button id="etsy-refresh-listings" class="query-only" type="button">Rà soát ứng viên hiện có</button>
+          <label class="etsy-detail-budget">Listing mở chi tiết mỗi trang shop<input id="etsy-detail-budget" type="number" min="0" max="60" value="10"><small>Kiểm tra cả áo không sale khi chưa thấy badge trên thẻ. Tăng số này sẽ tăng thời gian và số trang tải.</small></label>
+          <button id="etsy-stop-scan" class="ghost danger" type="button" hidden>Dừng lượt đang chạy</button>
+          <button id="etsy-resume-scan" class="query-only" type="button" hidden>Tiếp tục lượt bị ngắt · sau khi kiểm tra Etsy</button>
+          <label class="browser-background-toggle"><input id="etsy-background-workers" type="checkbox" checked> Chạy nền trong cửa sổ riêng</label>
+          <small class="browser-background-help">Áp dụng cho Etsy và Bodong; lưu tự động. Bạn có thể làm việc ở app hoặc tab khác.</small>
+          <button id="open-etsy-worker" class="query-only" type="button">Mở cửa sổ Etsy</button>
+          <details class="etsy-filter-settings">
+            <summary>Nhịp quét &amp; khoảng nghỉ</summary>
+            <div class="etsy-filter-settings-body">
+              <label class="etsy-filter-toggle"><input id="etsy-pacing-enabled" type="checkbox" checked> Nghỉ định kỳ trong lúc quét</label>
+              <label>Khoảng cách giữa hai trang (giây)<input id="etsy-pacing-interval" type="number" min="4" max="120" value="5"></label>
+              <label>Nghỉ sau mỗi bao nhiêu trang<input id="etsy-pacing-pages" type="number" min="3" max="100" value="15"></label>
+              <label>Thời gian nghỉ (phút)<input id="etsy-pacing-break" type="number" min="1" max="120" value="3"></label>
+              <small>Tính cả trang tìm kiếm, storefront và listing. Bộ đếm dùng chung qua các job; khoảng nghỉ không bị xóa khi reload extension.</small>
+              <button id="etsy-save-pacing" class="query-only" type="button">Lưu nhịp quét</button>
+              <small id="etsy-pacing-status">Áp dụng cho các lượt quét mới, bao gồm cập nhật shop đã theo dõi.</small>
+            </div>
+          </details>
+          <div id="etsy-job-status" class="collector-status" hidden></div>
+          <details id="etsy-keyword-explorer" class="etsy-filter-settings">
+            <summary>Keyword Explorer · Khám phá input mới</summary>
+            <div class="etsy-filter-settings-body">
+              <label>Keyword gốc<textarea id="etsy-explorer-seeds" rows="3" placeholder="pink santa&#10;funny cat shirt"></textarea></label>
+              <small>1–20 cụm, mỗi dòng một cụm. Chỉ mở rộng một tầng; không tự chạy các keyword tìm được. Không dùng AI/token và không suy đoán search volume.</small>
+              <button id="etsy-explorer-local" type="button">Gợi ý từ thư viện · không mở Etsy</button>
+              <button id="etsy-explorer-online" type="button">Khám phá Related Searches trên Etsy</button>
+              <label class="etsy-filter-toggle"><input id="etsy-explorer-force" type="checkbox"> Bỏ cache 24 giờ, đọc lại Etsy</label>
+              <small>Dùng chung cửa sổ, nhịp nghỉ và nút Dừng/Tiếp tục của Etsy Spy. Gặp xác minh sẽ tạm dừng. Etsy có thể không cung cấp gợi ý cho một số query.</small>
+              <input id="etsy-explorer-filter" type="search" placeholder="Lọc keyword…">
+              <select id="etsy-explorer-status"><option value="ACTIVE">Đang theo dõi</option><option value="NEW">Chưa dùng</option><option value="USED">Đã dùng</option><option value="IGNORED">Bỏ qua</option><option value="ALL">Tất cả</option></select>
+              <div class="etsy-explorer-actions"><button id="etsy-explorer-reload" type="button">Nạp kết quả</button><button id="etsy-explorer-use" type="button">Dùng để quét</button><button id="etsy-explorer-schedule" type="button">Thêm vào lịch</button><button id="etsy-explorer-ignore" type="button">Bỏ qua</button><button id="etsy-explorer-restore" type="button">Khôi phục</button></div>
+              <div id="etsy-explorer-list"></div><div class="etsy-library-pager"><button id="etsy-explorer-prev" type="button">←</button><small id="etsy-explorer-page"></small><button id="etsy-explorer-next" type="button">→</button></div>
+            </div>
+          </details>
+          <section class="etsy-scheduler" aria-label="Lịch quét tự động">
+            <h3>Lịch quét tự động <span id="etsy-schedule-count">0</span></h3>
+            <details id="etsy-schedule-editor" class="etsy-schedule-editor">
+              <summary id="etsy-schedule-editor-title">＋ Tạo lịch mới</summary>
+              <div class="etsy-scheduler-body">
+              <label>Tên lịch<input id="etsy-schedule-name" maxlength="120"></label>
+              <label>Danh sách keyword<textarea id="etsy-schedule-keywords" rows="4" placeholder="funny cat shirt&#10;retro camping shirt"></textarea><small>Mỗi dòng một keyword; tối đa 100 keyword.</small></label>
+              <div class="etsy-schedule-modes">
+                <label><input id="etsy-schedule-direct" type="checkbox" checked> Quét kết quả keyword</label>
+                <label><input id="etsy-schedule-shops" type="checkbox" checked> Tìm shop → quét listing</label>
+                <label><input id="etsy-schedule-repeat-enabled" type="checkbox" checked> Lặp theo chu kỳ</label>
+              </div>
+              <small>Tắt lặp để chạy hết danh sách một lần rồi dừng. Nếu đang quét, tool hoàn tất chu kỳ hiện tại.</small>
+              <div class="etsy-schedule-grid">
+                <label>Số listing<input id="etsy-schedule-listing-target" type="number" min="1" max="100" value="30"></label>
+                <label>Số shop<input id="etsy-schedule-shop-target" type="number" min="1" max="30" value="8"></label>
+                <label>Nghỉ giữa hai lượt (phút)<input id="etsy-schedule-gap" type="number" min="1" max="1440" value="20"></label>
+                <label id="etsy-schedule-repeat-field">Lặp chu kỳ sau (phút)<input id="etsy-schedule-repeat" type="number" min="20" max="43200" value="60"></label>
+              </div>
+              <label>Thứ tự trong shop<select id="etsy-schedule-shop-sort"><option value="date_desc">Most Recent</option><option value="custom">Relevance</option></select></label>
+              <button id="etsy-create-schedule" class="query-only" type="button">Lưu lịch &amp; chạy</button>
+              <button id="etsy-cancel-schedule-edit" class="query-only" type="button" hidden>Hủy chỉnh sửa</button>
+              <small id="etsy-schedule-edit-note" hidden></small>
+              <small>Mỗi lúc chỉ chạy một lượt Etsy. Khi gặp Verification, toàn lịch tạm dừng để bảo vệ phiên Chrome.</small>
+              </div>
+            </details>
+            <div id="etsy-schedule-list" class="etsy-schedule-list"><small>Chưa có lịch.</small></div>
+          </section>
+          <details class="etsy-filter-settings">
+            <summary>Bộ lọc theo dõi &amp; listing</summary>
+            <div class="etsy-filter-settings-body">
+              <label class="etsy-filter-toggle"><input id="etsy-auto-remove-empty-shops" type="checkbox" checked> Tự bỏ theo dõi shop không có ứng viên hợp lệ</label>
+              <label class="etsy-filter-toggle"><input id="etsy-exclude-copyright" type="checkbox" checked> Loại keyword rủi ro bản quyền</label>
+              <label>Từ khóa bản quyền / brand / tour<textarea id="etsy-copyright-terms" rows="4"></textarea><small>Mỗi dòng một cụm từ; so khớp theo từ/cụm từ đầy đủ.</small></label>
+              <label class="etsy-filter-toggle"><input id="etsy-exclude-products" type="checkbox" checked> Loại sản phẩm không liên quan</label>
+              <label>Từ khóa loại sản phẩm<textarea id="etsy-product-terms" rows="5"></textarea><small>Ví dụ personalized, beanie, ornament, bag, rug…</small></label>
+              <label class="etsy-filter-toggle"><input id="etsy-require-apparel" type="checkbox" checked> Chỉ giữ listing có tín hiệu áo/apparel POD</label>
+              <label>Từ khóa áo được chấp nhận<textarea id="etsy-apparel-terms" rows="4"></textarea><small>Whitelist giúp tự loại sản phẩm lạ dù chưa có trong blacklist.</small></label>
+              <button id="etsy-save-filters" class="query-only" type="button">Lưu &amp; làm sạch thư viện</button>
+              <small id="etsy-filter-status">Bộ lọc áp dụng cho cả lượt quét mới và dữ liệu đã lưu.</small>
+            </div>
+          </details>
+          <details class="etsy-shop-library" open>
+            <summary>Shop đang theo dõi <span id="etsy-shop-count">0</span></summary>
+            <details class="etsy-shop-import">
+              <summary>Thêm shop thủ công</summary>
+              <label>Tên hoặc link shop · mỗi dòng một shop<textarea id="etsy-shop-import-input" rows="3"></textarea></label>
+              <button id="etsy-import-shops" class="query-only" type="button">Thêm vào theo dõi</button>
+              <small id="etsy-shop-import-status">Chưa quét tự động. Bấm cập nhật nhóm để đọc sales và listing; shop được kiểm tra theo bộ lọc hiện tại.</small>
+            </details>
+            <div id="etsy-shop-list"><small>Chưa có shop.</small></div>
+          </details>
+        </aside>
+        <section class="etsy-library-panel">
+          <div class="etsy-metrics">
+            <article><span>Shop theo dõi</span><strong id="etsy-metric-shops">0</strong></article>
+            <article><span>Ứng viên</span><strong id="etsy-metric-listings">0</strong></article>
+            <article><span>Có views 24h</span><strong id="etsy-metric-views">0</strong></article>
+            <article><span>Có trong carts</span><strong id="etsy-metric-carts">0</strong></article>
+            <article><span>Có lượt mua 24h</span><strong id="etsy-metric-sales">0</strong></article>
+          </div>
+          <div class="etsy-library-toolbar">
+            <div><h3>Thư viện ứng viên Etsy</h3><small>Giữ listing có views, in carts hoặc lượt mua trong 24 giờ gần nhất.</small></div>
+            <input id="etsy-library-filter" type="search" placeholder="Lọc title hoặc shop…">
+            <select id="etsy-library-sort" aria-label="Sắp xếp ứng viên Etsy">
+              <option value="updated_desc">Cập nhật mới nhất</option>
+              <option value="carts_desc">In carts: cao xuống thấp</option>
+              <option value="views_desc">Views 24h: cao xuống thấp</option>
+              <option value="sales_desc">Bought 24h: cao xuống thấp</option>
+            </select>
+            <button id="etsy-select-visible" type="button">Tick đang hiển thị</button>
+            <button id="etsy-clear-selection" type="button">Bỏ tick</button>
+          </div>
+          <div class="etsy-library-actions">
+            <span id="etsy-selection-summary">Đã tick 0</span>
+            <select id="etsy-queue-mode" aria-label="Mode queue Etsy"><option value="redesign_auto">Redesign Auto · VIP ưu tiên</option><option value="redesign_style">Redesign Style · VIP</option></select>
+            <button id="etsy-add-board" type="button" disabled>Đưa vào Candidate Board</button>
+            <button id="etsy-add-queue" class="secondary" type="button" disabled>Đưa thẳng vào Queue</button>
+            <button id="etsy-delete-listings" class="danger" type="button" disabled>Bỏ qua · không nhập lại</button>
+            <button id="etsy-refresh-selected" type="button">Cập nhật đã tick</button>
+            <button id="etsy-refresh-stale" type="button">Cập nhật mẫu quá hạn 7 ngày</button>
+            <select id="etsy-bulk-status"><option value="WORTH_DOING">Đáng làm</option><option value="NEW">Chưa xem / Khôi phục</option><option value="QUEUED">Đã đưa vào queue</option><option value="ARCHIVED">Lưu trữ</option><option value="IGNORED">Bỏ qua</option></select><button id="etsy-bulk-status-apply" type="button">Áp dụng trạng thái</button>
+          </div>
+          <details class="etsy-library-filter-panel"><summary>Lọc thư viện</summary><div class="etsy-library-filter-grid">
+            <label>Trạng thái<select id="etsy-status-filter" data-etsy-library-filter><option value="ACTIVE">Đang theo dõi</option><option value="ALL">Tất cả, gồm lưu trữ</option><option value="NEW">Chưa xem</option><option value="WORTH_DOING">Đáng làm</option><option value="QUEUED">Đã đưa vào queue</option><option value="ARCHIVED">Lưu trữ</option><option value="IGNORED">Bỏ qua</option></select></label>
+            <label>Keyword nguồn<select id="etsy-source-filter" data-etsy-library-filter><option value="">Mọi keyword nguồn</option></select></label>
+            <label>Shop<input id="etsy-shop-filter" data-etsy-library-filter></label>
+            <label>Loại áo<select id="etsy-type-filter" data-etsy-library-filter><option value="">Tất cả</option><option value="(?:t.?shirt|tee)">T-Shirt / Tee</option><option value="sweatshirt|crewneck">Sweatshirt</option><option value="hoodie">Hoodie</option></select></label>
+            <label>Độ mới<select id="etsy-freshness-filter" data-etsy-library-filter><option value="">Bất kỳ</option><option value="FRESH">Trong 24 giờ</option><option value="OLDER">1–7 ngày</option><option value="STALE">Quá 7 ngày</option><option value="UNKNOWN">Chưa rõ</option></select></label>
+            <label>Views ≥<input id="etsy-min-views" type="number" min="0" data-etsy-library-filter></label><label>Carts ≥<input id="etsy-min-carts" type="number" min="0" data-etsy-library-filter></label><label>Bought ≥<input id="etsy-min-sales" type="number" min="0" data-etsy-library-filter></label>
+          </div></details>
+          <div class="etsy-library-pager"><button id="etsy-library-prev" type="button">← Trước</button><span id="etsy-library-page"></span><button id="etsy-library-next" type="button">Sau →</button></div>
+          <div id="etsy-listing-grid" class="etsy-listing-grid"><div class="empty-state"><span>◇</span><h3>Thư viện Etsy đang trống</h3><p>Nhập keyword để bắt đầu khám phá shop và lọc listing có tín hiệu quan tâm.</p></div></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="prompt-lab-view" class="prompt-lab-view" hidden>
+      <div class="prompt-lab-header"><div><p class="eyebrow">PROMPT LAB</p><h2>Template Series &amp; Queue Bodong</h2><p>Tạo Template Series hoặc đưa candidates vào Redesign Auto/Style, sau đó gửi queue và theo dõi kết quả.</p></div><span class="plan-icon">✦</span></div>
+      <div id="prompt-lab-workspace">
+        <details class="number-series-panel">
+          <summary class="number-series-head"><div><p class="eyebrow">TEMPLATE SERIES</p><h3>Scale design theo danh sách giá trị</h3><small>Dùng cho số, nickname gia đình, giống chó, nghề nghiệp hoặc niche. Mỗi giá trị tạo một queue item với khóa nội dung riêng.</small></div><div class="number-series-summary-actions"><span class="number-series-badge">Series 0 token · AI tùy chọn</span><span class="number-series-toggle" aria-hidden="true">Mở</span></div></summary>
+          <div class="number-series-form">
+            <label class="template-series-source-picker">Nguồn ảnh<select id="template-series-source-type"><option value="AMAZON_PRODUCT">Link sản phẩm Amazon</option><option value="IMAGE_URL">Link ảnh trực tiếp</option><option value="UPLOAD">Upload PNG/JPG/WebP</option></select></label>
+            <label class="number-series-url" data-series-source="AMAZON_PRODUCT">Link sản phẩm Amazon<input id="number-series-product-url" type="url" placeholder="https://www.amazon.com/dp/ASIN"></label>
+            <label class="number-series-url" data-series-source="IMAGE_URL" hidden>Link ảnh trực tiếp<input id="template-series-image-url" type="url" placeholder="https://example.com/design.png"></label>
+            <label class="number-series-url" data-series-source="UPLOAD" hidden>File ảnh nguồn<input id="template-series-image-file" type="file" accept="image/png,image/jpeg,image/webp"><small id="template-series-upload-status">PNG/JPG/WebP · tối đa 20 MB</small></label>
+            <label class="template-series-axis-picker">Trục series<select id="template-series-axis"><option value="NUMBER_ARTWORK">Chữ số cấu thành artwork</option><option value="LINKED_NUMBER_YEAR">Hai số liên kết · tuổi + năm/EST.</option><option value="ORDINAL_BIRTHDAY">Sinh nhật thứ tự · 1st/2nd/3rd…</option><option value="DISPLAY_TEXT">Text / nickname hiển thị</option><option value="SUBJECT">Chủ thể / giống chó / nghề</option><option value="TEXT_AND_SUBJECT">Đổi cả text và chủ thể</option></select></label>
+            <label class="template-series-source-value">Giá trị gốc<input id="template-series-source-value" value="2" placeholder="2, Mama, Chihuahua…"></label>
+            <label class="template-series-targets">Danh sách giá trị đích<textarea id="number-series-targets" rows="2" placeholder="Mỗi giá trị một dòng; riêng số có thể nhập 3-10">3-10</textarea></label>
+            <div id="template-series-linked-config" class="template-series-linked-config" hidden>
+              <div><strong>Liên kết hai vùng chữ</strong><small>Tool đổi giá trị chính và tự tính giá trị phụ cho từng seed. Các trường này được AI điền khi nhận diện được quan hệ.</small></div>
+              <label>Giá trị phụ gốc<input id="template-series-secondary-source" inputmode="numeric" placeholder="2016"></label>
+              <label>Nhãn cố định<input id="template-series-secondary-label" value="EST." placeholder="EST."></label>
+              <label>Mốc liên kết<input id="template-series-relation-constant" inputmode="numeric" placeholder="2026"><small>Ví dụ: 10 + 2016 = 2026</small></label>
+            </div>
+            <label class="template-series-keeps">Yếu tố bắt buộc giữ<textarea id="template-series-keep-parts" rows="2" placeholder="Để trống rồi dùng AI nhận diện, hoặc tự nhập quote, logic ý nghĩa, layout/style mạnh cần giữ…"></textarea></label>
+            <div class="template-series-keep-actions"><button id="analyze-template-series-keep" class="query-only" type="button">✦ AI nhận diện yếu tố giữ</button><small id="template-series-keep-status">AI sẽ đọc ảnh nguồn; kết quả vẫn có thể sửa thủ công.</small></div>
+            <details class="template-series-advanced"><summary>Tùy chỉnh mẫu prompt</summary><label>Prompt template — dùng {source}, {target}, {secondarySource}, {secondaryTarget}, {relationConstant}, {keep}<textarea id="template-series-prompt-template" rows="3" placeholder="Để trống để tool tự biên soạn prompt theo trục series đã chọn."></textarea></label></details>
+            <button id="add-number-series-to-queue" class="primary" type="button"><span>＋</span> Tạo series & thêm vào Queue</button>
+          </div>
+          <div id="number-series-preview" class="number-series-preview"><small>Tool lấy main mockup Amazon, dựng prompt riêng và tự chuyển queue sang Redesign HD tuần tự.</small></div>
+        </details>
+        <section class="execution-panel">
+          <div class="execution-header"><div><p class="eyebrow">EXECUTION QUEUE</p><h3>Đầu vào cho Bodong Social</h3></div><div class="execution-header-actions"><button id="reconcile-interrupted-queue" class="ghost" type="button">Giữ lại mẫu chưa xong</button><button id="clear-execution-queue" class="ghost" type="button">Xóa queue</button></div></div>
+          <details class="bridge-setup"><summary>Thiết lập Idea Radar Companion</summary><div class="bridge-setup-body"><a class="bridge-download" href="/idea-radar-bodong-companion.zip" download>Tải Chrome Extension (.zip)</a><div><span>Mã ghép nối</span><code id="bodong-pairing-token">đang tải…</code><button id="copy-pairing-token" type="button">Sao chép</button></div><p>Giải nén → chrome://extensions → bật Developer mode → Load unpacked → chọn thư mục extension → dán mã này vào popup. Companion điều phối Bodong và dùng chính profile Chrome hiện tại cho Etsy Spy; nếu Etsy yêu cầu xác minh, tool sẽ dừng an toàn để bạn xử lý trong tab.</p><small id="bodong-bridge-status">Companion chưa kết nối</small></div></details>
+          <div class="bodong-mode-picker">
+            <label>Mode Bodong<select id="bodong-mode-select">
+              <optgroup label="Design 2D VIP · ưu tiên"><option value="redesign" selected>Redesign Ultra</option><option value="redesign_auto">Redesign Auto Ultra</option><option value="cloner">Clone Ultra</option><option value="redesign_style">Redesign Style · VIP</option></optgroup>
+              <optgroup label="Chưa có trên domain mới"><option value="single_hd" disabled>Redesign HD · chưa có</option><option value="bulk_hd" disabled>Bulk Redesign HD · chưa có</option></optgroup>
+            </select></label>
+            <div id="bodong-mode-options"></div>
+          </div>
+          <div class="execution-tabs"><button class="active" data-execution-mode="single">Redesign HD</button><button data-execution-mode="bulk">Bulk Redesign HD</button><small id="execution-mode-hint">Tự động theo số dòng queue</small></div>
+          <div id="single-hd-output" class="mode-output"></div>
+          <div id="bulk-hd-output" class="mode-output" hidden></div>
+          <details class="workflow-settings">
+            <summary>Thiết lập retry & khôi phục</summary>
+            <div class="workflow-settings-grid">
+              <label class="browser-background-toggle"><input id="bodong-background-workers" type="checkbox" checked> Chạy nền trong cửa sổ riêng (lưu tự động)</label>
+              <label>Số lần thử lại mỗi mẫu lỗi<input id="workflow-failed-job-retry-max" type="number" min="0" max="10" step="1" value="2"><small>Hết giới hạn này sẽ bỏ qua mẫu lỗi và chạy mẫu kế tiếp</small></label>
+              <label>Ngân sách tự nối lại toàn chuỗi<input id="workflow-resume-max" type="number" min="1" max="50" step="1" value="10"><small>Dùng để khôi phục batch bị đứt; không tăng retry riêng của một mẫu</small></label>
+              <label>Số giá trị đích tối đa<input id="workflow-series-max" type="number" min="1" max="500" step="1" value="100"><small>1–500 giá trị cho mỗi Template Series</small></label>
+              <button id="save-workflow-settings" class="query-only" type="button">Lưu thiết lập</button>
+              <small id="workflow-settings-status">Giá trị đã lưu áp dụng cho các job gửi mới.</small>
+            </div>
+          </details>
+          <div class="bodong-dispatch">
+            <label>Cách chạy queue<select id="bodong-dispatch-strategy"><option value="auto_bulk">Chạy ngay · tự động tuần tự</option><option value="sequential_single">Chạy ngay · tuần tự từng mẫu</option><option value="parallel_single">Chạy ngay · song song tối đa 5 mẫu</option><option value="scheduled_bulk" disabled>Đặt lịch · chưa có trên domain mới</option></select></label>
+            <small id="bodong-parallel-help" hidden>Tối đa 100 dòng/batch · 5 tab worker chạy nền · xong mẫu nào nạp mẫu tiếp theo. Mỗi dòng giữ riêng ảnh và prompt (nếu có); cần mở Chrome, không sleep máy.</small>
+            <label id="bodong-sequence-interval-wrap" hidden>Khoảng nghỉ<select id="bodong-sequence-interval"><option value="15">15 giây</option><option value="30" selected>30 giây</option><option value="45">45 giây</option><option value="60">60 giây</option></select></label>
+            <div id="bodong-schedule-wrap" class="bodong-schedule-fields" hidden>
+              <label>Ngày chạy<input id="bodong-schedule-date" type="date"></label>
+              <label>Giờ chạy<input id="bodong-schedule-time" type="time" value="02:00"></label>
+              <small>Ít nhất 5 phút, tối đa 7 ngày. Một lịch chứa toàn bộ queue (tối đa 50 ảnh); Bodong giới hạn 5 lịch đang chờ.</small>
+            </div>
+            <label><input id="bodong-auto-run" type="checkbox"> Auto Run sau khi điền xong</label>
+            <label id="bodong-auto-resume-label" title="Chỉ nối lại job chưa có output, tối đa 10 lần"><input id="bodong-auto-resume" type="checkbox" checked> <span>Tự nối lại batch khi gián đoạn · tối đa 10 lần</span></label>
+            <button id="send-to-bodong" class="primary" type="button"><span>✦</span> Gửi sang Bodong</button>
+          </div>
+          <div class="bodong-job-monitor"><div id="bodong-job-status" class="vision-job-status" hidden></div><button id="open-bodong-worker" type="button">Mở cửa sổ Bodong</button><button id="recover-bodong-job" type="button" hidden>Khôi phục job bị ngắt</button><button id="cancel-bodong-run" class="danger" type="button" hidden>Dừng job</button></div>
+          <div id="output-review-anchor" class="output-review-anchor" tabindex="-1">
+            <div class="output-review-sync"><small id="output-review-sync-status" role="status">Tự đồng bộ output</small><button type="button" id="refresh-output-review">Đồng bộ lại output</button></div>
+            <div id="output-review-placeholder" class="output-review-placeholder">
+              <p class="eyebrow">OUTPUT REVIEW</p><h3>Kết quả chuỗi Bodong</h3><p>Chưa có output trong phiên này. Kết quả nhận được từ Bodong sẽ tự xuất hiện tại đây.</p>
+            </div>
+            <section id="bodong-output-review" class="bodong-output-review" hidden></section>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <div id="toast" role="status"></div>
+  <script type="module" src="/app.js?v=20261028-etsy-shop-groups"></script>
+</body>
+</html>

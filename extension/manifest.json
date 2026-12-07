@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Idea Radar Companion",
+  "version": "0.11.35",
+  "description": "Điều phối Bodong và quét Etsy trong profile Chrome thật, đồng bộ queue, output và thư viện Idea Radar.",
+  "permissions": ["storage", "tabs", "downloads", "scripting", "alarms"],
+  "host_permissions": [
+    "http://127.0.0.1:8787/*",
+    "https://bodongsocial.com/*",
+    "https://aidesignmmo.com/*",
+    "https://epdijocbzcprbtrhhmax.supabase.co/*",
+    "https://www.etsy.com/*",
+    "https://www.amazon.com/*",
+    "https://cuakvmboxspbessxzwff.supabase.co/*"
+  ],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": {
+    "default_title": "Idea Radar Companion",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://aidesignmmo.com/*"],
+      "js": ["aidesign-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["http://127.0.0.1:8787/*"],
+      "js": ["idea-radar-download-bridge.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [{ "resources": ["aidesign-contract.js"], "matches": ["https://aidesignmmo.com/*"] }]
+}

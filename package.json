@@ -1,0 +1,16 @@
+{
+  "name": "pod-candidate-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Normalize POD research inputs into ranked redesign candidates.",
+  "scripts": {
+    "start": "node src/api/server.js",
+    "demo": "node src/cli.js examples/keyword-request.json",
+    "test": "node --test && python -m unittest discover -s collector -p \"test_*.py\"",
+    "release:clean": "node scripts/release-clean.js --confirm-release"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
