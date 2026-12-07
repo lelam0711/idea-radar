@@ -1,4 +1,4 @@
-import { buildCandidateVariantRows, buildPromptlessCandidateRows, convertLegacyAutoQueue, mergeCandidateVariantQueue, pruneCandidateWorkspace, reconcileQueueWithBodongJobs } from "./prompt-lab-state.js";
+import { buildCandidateVariantRows, buildPromptlessCandidateRows, convertLegacyAutoQueue, reconcileQueueWithBodongJobs } from "./prompt-lab-state.js";
 import { buildLinkedNumberYearPairs, buildTemplateSeriesRows, parseSeriesValues, resolveTemplateSeriesAxis } from "./number-series.js";
 import { groupTrackedShops } from "./etsy-shop-groups.js";
 import {filterEtsyLibrary,etsyPage} from './etsy-library-view.js';
@@ -7,6 +7,7 @@ import {setupKeywordExplorer} from './etsy-keyword-explorer.js';
 import { fetchWithDeadline, patchReviewPanel, reviewPage, newerReviewJobs, localRequestTimeout, outputAttemptNumber } from "./review-runtime.js";
 import { createOutputDirectoryChooser, directoryPickerError } from "./output-directory.js";
 import { chooseOutputFolder } from './output-folder-dialog.js';
+import { filterMerchIdeas, mergeIdeaInputs } from './idea-library-state.js';
 
 const $ = (selector) => document.querySelector(selector);
 const ETSY_SHOP_TARGET_STORAGE_KEY = "idea-radar.etsy-shop-target";
@@ -46,6 +47,10 @@ const candidateFilterProfileHelp = {
   potential_strict: "Giá > $15 · sales ≥ 50/30 days · exact-title ≥ 1000. Không giới hạn review/rating; có truy vấn nguyên văn title để đo cạnh tranh.",
 };
 
+state.merchLibrary = { ideas: [], stats: {} };
+state.merchSelectedIds = new Set();
+state.promptInputSelection = new Set();
+state.merchLibraryPage = 0;
 state.merchChromeJobId = null;
 const merchChromeWatchers = new Map();
 $("#merch-browser").addEventListener('change', scheduleRunSave);
@@ -185,8 +190,9 @@ $("#create-auto-variants").addEventListener("click", createAutoVariantQueue);
 $("#create-style-variants").addEventListener("click", createStyleVariantQueue);
 $("#candidate-grid").addEventListener("change", (event) => {
   if (!event.target.matches(".candidate-select")) return;
-  if (event.target.checked) state.selectedIds.add(event.target.dataset.candidateId);
-  else state.selectedIds.delete(event.target.dataset.candidateId);
+  const selected = state.showingDemo ? state.selectedIds : state.merchSelectedIds;
+  if (event.target.checked) selected.add(event.target.dataset.candidateId);
+  else selected.delete(event.target.dataset.candidateId);
   updateCandidateSelectionSummary();
   scheduleRunSave();
 });
@@ -256,7 +262,6 @@ $("#etsy-library-filter").addEventListener("input", renderEtsyLibrary);
 $("#etsy-library-sort").addEventListener("change", persistEtsyLibrarySort);
 $("#etsy-select-visible").addEventListener("click", selectVisibleEtsyListings);
 $("#etsy-clear-selection").addEventListener("click", clearEtsySelection);
-$("#etsy-add-board").addEventListener("click", addSelectedEtsyToBoard);
 $("#etsy-add-queue").addEventListener("click", addSelectedEtsyToQueue);
 $("#etsy-delete-listings").addEventListener("click", deleteSelectedEtsyListings);
 $("#etsy-listing-grid").addEventListener("change", handleEtsyListingSelection);
@@ -268,6 +273,8 @@ loadGeminiConfig();
 loadWorkflowSettings();
 loadBodongBridge();
 restoreRuns();
+setupIdeaLibraries();
+void loadMerchLibrary();
 renderCandidateFilterProfileHelp();
 renderMerchCollectionMode();
 renderBodongModeOptions();
@@ -932,7 +939,7 @@ function clearEtsySelection() {
 function updateEtsySelectionSummary() {
   const count = state.etsySelectedIds.size;
   $("#etsy-selection-summary").textContent = `Đã tick ${count}`;
-  for (const id of ["etsy-add-board", "etsy-add-queue", "etsy-delete-listings"]) $(`#${id}`).disabled = count === 0;
+  for (const id of ["etsy-add-queue", "etsy-delete-listings"]) $(`#${id}`).disabled = count === 0;
 }
 
 async function selectedEtsyCandidates() {
@@ -941,30 +948,14 @@ async function selectedEtsyCandidates() {
   return api("/v1/etsy/candidates", { listingIds });
 }
 
-async function addSelectedEtsyToBoard() {
-  try {
-    const incoming = await selectedEtsyCandidates();
-    const merged = mergeCandidateResults(state.result, incoming);
-    state.result = merged;
-    state.liveResult = merged;
-    const selectedIds = new Set([...state.etsySelectedIds]);
-    const incomingItems = (state.etsyLibrary.listings ?? []).filter((item) => selectedIds.has(String(item.listingId)));
-    state.collectedItems = mergeByKey(state.collectedItems, incomingItems, (item) => String(item.productId ?? item.listingId ?? item.productUrl));
-    appendRefs(incomingItems.map((item) => item.productUrl));
-    for (const candidate of incoming.candidates ?? []) state.selectedIds.add(candidate.candidateId);
-    renderCandidates(state.result);
-    scheduleRunSave();
-    showView("discover");
-    toast(`Đã đưa ${incoming.candidates?.length ?? 0} listing Etsy vào Candidate Board.`);
-  } catch (error) { toast(error.message, true); }
-}
-
 async function addSelectedEtsyToQueue() {
+  const epoch = state.runEpoch, listingIds = [...state.etsySelectedIds];
   try {
     const incoming = await selectedEtsyCandidates();
-    const added=commitPromptlessCandidates(incoming.candidates ?? [], $("#etsy-queue-mode").value);
+    if (epoch !== state.runEpoch) return toast('Phiên đã thay đổi. Hãy đưa idea vào Prompt Lab ở phiên mong muốn.', true);
+    const added = await stageIdeaInputs(incoming.candidates ?? [], 'ETSY');
     if(added?.length){
-      state.etsyLibrary=await fetchJson('/v1/etsy/library/listings',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({listingIds:[...state.etsySelectedIds],patch:{workflowStatus:'QUEUED'}})});
+      state.etsyLibrary=await fetchJson('/v1/etsy/library/listings',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({listingIds,patch:{workflowStatus:'QUEUED'}})});
     }
   } catch (error) { toast(error.message, true); }
 }
@@ -1307,7 +1298,7 @@ async function analyzeRefs() {
     };
   });
   try {
-    state.result = await api("/v1/candidates/discover", { input: { type: "keyword", value: $("#keyword").value || "manual refs", items }, context: { marketplace: $("#marketplace").value } });
+    state.result = await api("/v1/candidates/discover", { storeInLibrary: true, input: { type: "keyword", value: $("#keyword").value || "manual refs", items }, context: { marketplace: $("#marketplace").value } });
     if (state.liveResult && items.every((item) => state.collectedItems.includes(item))) {
       state.result = state.liveResult;
     }
@@ -1340,7 +1331,123 @@ async function loadDemo() {
   toast("Đã nạp candidate mẫu.");
 }
 
+function setupIdeaLibraries() {
+  // Design controls belong only to Prompt Lab, never to either Spy library.
+  $('#prompt-input-config').insertBefore($('#candidate-promptless-mode'), $('#prompt-input-create'));
+  $('#prompt-lab-idea-inputs').append($('#variant-factory'));
+  for (const id of ['merch-library-query','merch-library-status','merch-library-source','merch-library-sort']) {
+    $(`#${id}`).addEventListener(id === 'merch-library-query' ? 'input' : 'change', () => { state.merchLibraryPage = 0; renderMerchLibrary(); });
+  }
+  $('#merch-library-refresh').addEventListener('click', () => void loadMerchLibrary());
+  $('#merch-library-prev').addEventListener('click', () => { state.merchLibraryPage--; renderMerchLibrary(); });
+  $('#merch-library-next').addEventListener('click', () => { state.merchLibraryPage++; renderMerchLibrary(); });
+  $('#merch-apply-status').addEventListener('click', () => {
+    void changeMerchIdeaStatus([...state.merchSelectedIds], $('#merch-bulk-status').value).catch(error => toast(error.message, true));
+  });
+  $('#candidate-grid').addEventListener('change', event => {
+    if (!event.target.matches('[data-merch-note]')) return;
+    void fetchJson('/v1/merch/library', { method:'PATCH', headers:{'content-type':'application/json'},
+      body:JSON.stringify({candidateIds:[event.target.dataset.merchNote], patch:{notes:event.target.value}}) })
+      .then(library => { state.merchLibrary = library; }).catch(error => toast(error.message,true));
+  });
+  $('#prompt-input-list').addEventListener('change', event => {
+    if (!event.target.matches('[data-prompt-input]')) return;
+    if (event.target.checked) state.promptInputSelection.add(event.target.dataset.promptInput);
+    else state.promptInputSelection.delete(event.target.dataset.promptInput);
+    updateVariantFactorySelection(); updateIdeaInputCount();
+  });
+  $('#prompt-input-select-all').addEventListener('click', () => {
+    state.promptInputSelection = new Set((state.promptLab.ideaInputs || []).map(x => x.candidateId)); renderIdeaInputs();
+  });
+  $('#prompt-input-clear').addEventListener('click', () => { state.promptInputSelection.clear(); renderIdeaInputs(); });
+  $('#prompt-input-remove').addEventListener('click', () => {
+    state.promptLab.ideaInputs = (state.promptLab.ideaInputs || []).filter(x => !state.promptInputSelection.has(x.candidateId));
+    state.promptInputSelection.clear(); renderIdeaInputs(); scheduleRunSave();
+  });
+  $('#prompt-input-create').addEventListener('click', () => commitPromptlessCandidates(selectedVariantCandidates(), $('#candidate-promptless-mode').value));
+}
+
+async function loadMerchLibrary() {
+  if (state.merchLibraryLoading) { state.merchLibraryReloadRequested = true; return; }
+  state.merchLibraryLoading = true;
+  try {
+    const library = await getApi('/v1/merch/library');
+    state.merchLibrary = library;
+    const known = new Set(library.ideas.map(x => x.candidateId));
+    state.merchSelectedIds = new Set([...state.merchSelectedIds].filter(id => known.has(id)));
+    if (!state.showingDemo) renderMerchLibrary();
+  } catch (error) { toast(`Thư viện Merch: ${error.message}`, true); }
+  finally {
+    state.merchLibraryLoading = false;
+    if (state.merchLibraryReloadRequested) { state.merchLibraryReloadRequested = false; void loadMerchLibrary(); }
+  }
+}
+
+function filteredMerchIdeas() {
+  return filterMerchIdeas(state.merchLibrary.ideas, { query:$('#merch-library-query').value,
+    status:$('#merch-library-status').value, source:$('#merch-library-source').value, sort:$('#merch-library-sort').value });
+}
+
+function renderMerchLibrary() {
+  if (state.showingDemo) return;
+  const library = state.merchLibrary;
+  const source = $('#merch-library-source'), previous = source.value;
+  const queries = [...new Set(library.ideas.flatMap(x => x.sourceQueries || []))].sort();
+  source.innerHTML = '<option value="">Mọi keyword nguồn</option>' + queries.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
+  source.value = queries.includes(previous) ? previous : '';
+  const ideas = filteredMerchIdeas(), pages = Math.max(1, Math.ceil(ideas.length / 24));
+  state.merchLibraryPage = Math.min(Math.max(0, state.merchLibraryPage), pages - 1);
+  $('#merch-library-page').textContent = `${ideas.length} idea · trang ${state.merchLibraryPage + 1}/${pages}`;
+  $('#merch-library-prev').disabled = state.merchLibraryPage === 0; $('#merch-library-next').disabled = state.merchLibraryPage + 1 >= pages;
+  $('#metric-total').textContent = library.stats.total || 0;
+  $('#metric-images').textContent = library.ideas.filter(x => x.source?.originalImageUrl || x.source?.imageUrl).length;
+  $('#metric-queue').textContent = library.ideas.filter(x => ['ARCHIVED','IGNORED'].includes(x.workflowStatus)).length;
+  $('#candidate-grid').innerHTML = visibleCandidates().map((candidate,index) => {
+    const status = {NEW:'Chưa xem',WORTH_DOING:'Đáng làm',QUEUED:'Đã sang Prompt Lab',ARCHIVED:'Lưu trữ',IGNORED:'Bỏ qua'}[candidate.workflowStatus] || 'Chưa xem';
+    const image = candidate.source.originalImageUrl || candidate.source.imageUrl;
+    const signals = [candidate.metadata?.price != null ? `$${Number(candidate.metadata.price).toFixed(2)}` : '',
+      candidate.metadata?.sales30d != null ? `${candidate.metadata.sales30d}+ sales/30d` : '',
+      candidate.metadata?.rating != null ? `★ ${candidate.metadata.rating}` : ''].filter(Boolean);
+    return `<article class="candidate-card merch-idea-card"><div class="candidate-image"><input class="candidate-select" type="checkbox" data-candidate-id="${escapeHtml(candidate.candidateId)}" aria-label="Chọn idea Merch" ${state.merchSelectedIds.has(candidate.candidateId)?'checked':''}>${image?`<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${escapeHtml(image)}" alt="Idea Merch">`:'<span class="fallback">◇</span>'}</div><div class="card-body"><span class="idea-status">${status}</span><h3>${escapeHtml(candidate.source.title || candidate.source.productId || 'Idea ảnh')}</h3><div class="market-signals">${signals.map(x=>`<span>${escapeHtml(x)}</span>`).join('')}</div><small>${escapeHtml((candidate.sourceQueries || []).join(' · '))}</small><small>Cập nhật ${formatCompactDate(candidate.lastUpdatedAt)}</small><input data-merch-note="${escapeHtml(candidate.candidateId)}" aria-label="Ghi chú idea Merch" placeholder="Ghi chú…" value="${escapeHtml(candidate.notes || '')}">${candidate.source.productUrl || candidate.source.sourceUrl?`<a class="card-link" href="${escapeHtml(candidate.source.productUrl || candidate.source.sourceUrl)}" target="_blank" rel="noreferrer">Mở nguồn ↗</a>`:''}</div></article>`;
+  }).join('') || '<div class="empty-state"><h3>Chưa có idea khớp bộ lọc</h3><p>Quét thêm hoặc đổi bộ lọc. Idea trong thư viện không bị xóa khi đổi phiên.</p></div>';
+  updateCandidateSelectionSummary();
+}
+
+async function changeMerchIdeaStatus(candidateIds, workflowStatus) {
+  if (!candidateIds.length) throw new Error('Hãy tick ít nhất một idea.');
+  state.merchLibrary = await fetchJson('/v1/merch/library', { method:'PATCH', headers:{'content-type':'application/json'}, body:JSON.stringify({candidateIds, patch:{workflowStatus}}) });
+  renderMerchLibrary();
+}
+
+async function stageIdeaInputs(candidates, librarySource) {
+  const before = state.promptLab.ideaInputs || [], merged = mergeIdeaInputs(before, candidates, librarySource);
+  const additions = merged.slice(before.length);
+  if (!additions.length) { toast('Idea đã có trong Prompt Lab hoặc chưa có ảnh hợp lệ.'); return []; }
+  state.promptLab.ideaInputs = merged;
+  for (const idea of additions) state.promptInputSelection.add(idea.candidateId);
+  showView('prompt-lab');
+  if (!(await saveCurrentRun())) throw new Error('Chưa lưu được phiên thiết kế. Idea đã chọn vẫn được giữ trên giao diện, hãy thử lưu lại.');
+  toast(`Đã đưa ${additions.length} idea vào Prompt Lab. Thư viện và queue cũ được giữ nguyên.`);
+  return additions;
+}
+
+function updateIdeaInputCount() {
+  const count = (state.promptLab.ideaInputs || []).filter(x => state.promptInputSelection.has(x.candidateId)).length;
+  $('#prompt-input-count').textContent = `${state.promptLab.ideaInputs?.length || 0} idea · đã tick ${count}`;
+  $('#prompt-input-create').disabled = !count; $('#prompt-input-remove').disabled = !count;
+}
+
+function renderIdeaInputs() {
+  $('#prompt-input-list').innerHTML = (state.promptLab.ideaInputs || []).map(item => `<label class="idea-input-card"><input type="checkbox" data-prompt-input="${escapeHtml(item.candidateId)}" ${state.promptInputSelection.has(item.candidateId)?'checked':''}><img loading="lazy" src="${escapeHtml(item.source?.originalImageUrl || item.source?.imageUrl || '')}" alt=""><span><small>${escapeHtml(item.librarySource || 'IDEA')}</small><b>${escapeHtml(item.source?.title || item.candidateId)}</b></span></label>`).join('') || '<p>Chưa có idea. Tick mẫu trong Merch Spy hoặc Etsy Spy rồi bấm Đưa vào Prompt Lab.</p>';
+  updateIdeaInputCount(); updateVariantFactorySelection();
+}
+
 function renderCandidates(result) {
+  if (!state.showingDemo) {
+    renderMerchLibrary();
+    void loadMerchLibrary();
+    return;
+  }
   const candidatesAll = result?.candidates ?? [];
   if (!result) {
     for (const id of ["metric-total", "metric-selected", "metric-images", "metric-queue"]) $(`#${id}`).textContent = "0";
@@ -1539,20 +1646,22 @@ async function manageVisionKey(event) {
 }
 
 function visibleCandidates() {
-  return state.result?.candidates ?? [];
+  return state.showingDemo ? state.result?.candidates ?? [] : filteredMerchIdeas().slice(state.merchLibraryPage * 24, (state.merchLibraryPage + 1) * 24);
 }
 
 function selectVisibleCandidates() {
-  for (const candidate of visibleCandidates()) state.selectedIds.add(candidate.candidateId);
-  renderCandidates(state.result); scheduleRunSave();
+  const selected = state.showingDemo ? state.selectedIds : state.merchSelectedIds;
+  for (const candidate of visibleCandidates()) selected.add(candidate.candidateId);
+  if (state.showingDemo) renderCandidates(state.result); else renderMerchLibrary();
 }
 
 function clearCandidateSelection() {
-  state.selectedIds.clear(); renderCandidates(state.result); scheduleRunSave();
+  state.selectedIds.clear(); state.merchSelectedIds.clear();
+  if (state.showingDemo) renderCandidates(state.result); else renderMerchLibrary();
 }
 
 function updateCandidateSelectionSummary() {
-  const selectedCount = (state.result?.candidates ?? []).filter((candidate) => state.selectedIds.has(candidate.candidateId)).length;
+  const selectedCount = state.showingDemo ? state.selectedIds.size : state.merchSelectedIds.size;
   $("#vision-selection-summary").textContent = `Đã tick ${selectedCount}`;
   $("#metric-selected").textContent = selectedCount;
   $("#add-selected-promptless").disabled = selectedCount === 0;
@@ -1561,7 +1670,7 @@ function updateCandidateSelectionSummary() {
 }
 
 function updateVariantFactorySelection() {
-  const selected = (state.result?.candidates ?? []).filter((candidate) => state.selectedIds.has(candidate.candidateId));
+  const selected = (state.promptLab.ideaInputs || []).filter(candidate => state.promptInputSelection.has(candidate.candidateId));
   const ready = selected.length >= 1;
   $("#create-auto-variants").disabled = !ready;
   $("#create-style-variants").disabled = !ready;
@@ -1572,10 +1681,13 @@ function updateVariantFactorySelection() {
     : selected.length ? `Đang chọn ${selected.length} mẫu · sẽ tạo biến thể cho tất cả` : "Chưa chọn mẫu";
 }
 
-function addSelectedCandidatesToPromptlessQueue() {
-  const mode = $("#candidate-promptless-mode").value;
-  const candidates = (state.result?.candidates ?? []).filter((candidate) => state.selectedIds.has(candidate.candidateId));
-  commitPromptlessCandidates(candidates, mode);
+async function addSelectedCandidatesToPromptlessQueue() {
+  if (state.showingDemo) return toast('Dữ liệu mẫu không được lưu vào thư viện.', true);
+  const candidates = (state.merchLibrary.ideas || []).filter(candidate => state.merchSelectedIds.has(candidate.candidateId));
+  try {
+    const added = await stageIdeaInputs(candidates, 'MERCH');
+    if (added?.length) await changeMerchIdeaStatus(candidates.map(x => x.candidateId), 'QUEUED');
+  } catch (error) { toast(error.message, true); }
 }
 
 function commitPromptlessCandidates(candidates, mode) {
@@ -1583,8 +1695,7 @@ function commitPromptlessCandidates(candidates, mode) {
   if (!rows.length) return toast("Các mẫu đã tick chưa có link ảnh hợp lệ.", true);
   const currentMode = state.promptLab.bodongMode;
   if (state.promptLab.queue.length && currentMode !== mode) {
-    if (!window.confirm(`Queue hiện tại đang dùng ${bodongModes[currentMode]?.[0] ?? currentMode}. Xóa queue cũ và chuyển toàn bộ sang ${bodongModes[mode][0]}?`)) return;
-    state.promptLab.queue = [];
+    return toast(`Queue đang dùng ${bodongModes[currentMode]?.[0] ?? currentMode}. Giữ nguyên queue; hãy chọn cùng mode hoặc tạo phiên thiết kế mới.`, true);
   }
   const existing = new Set(state.promptLab.queue.map((row) => row.rowId));
   const additions = rows.filter((row) => !existing.has(row.rowId));
@@ -1626,7 +1737,7 @@ function createStyleVariantQueue() {
 }
 
 function selectedVariantCandidates() {
-  const selected = (state.result?.candidates ?? []).filter((candidate) => state.selectedIds.has(candidate.candidateId));
+  const selected = (state.promptLab.ideaInputs || []).filter(candidate => state.promptInputSelection.has(candidate.candidateId));
   if (!selected.length) {
     toast("Hãy tick ít nhất một candidate để nhân biến thể.", true);
     return [];
@@ -1643,10 +1754,12 @@ function commitVariantQueue(candidates, mode, rows) {
   }));
   const incompatibleMode = [...queuedModes].find((queuedMode) => queuedMode !== mode);
   if (state.promptLab.queue.length && incompatibleMode) {
-    if (!window.confirm(`Queue hiện tại đang dùng ${bodongModes[incompatibleMode]?.[0] ?? incompatibleMode}. Xóa ${state.promptLab.queue.length} dòng cũ và chuyển toàn bộ sang ${bodongModes[mode][0]}?`)) return;
-    state.promptLab.queue = [];
+    return toast(`Queue đang dùng ${bodongModes[incompatibleMode]?.[0] ?? incompatibleMode}. Giữ nguyên queue; hãy chọn cùng mode hoặc tạo phiên thiết kế mới.`, true);
   }
-  state.promptLab.queue = mergeCandidateVariantQueue(state.promptLab.queue, candidates, mode, rows);
+  const existingRows = new Set(state.promptLab.queue.map(row => row.rowId));
+  const additions = rows.filter(row => !existingRows.has(row.rowId));
+  if (!additions.length) return toast('Các job này đã có trong queue; không thay đổi job cũ.');
+  state.promptLab.queue = [...state.promptLab.queue, ...additions];
   state.promptLab.bodongMode = mode;
   state.promptLab.bodongOptions = mode === "redesign_auto"
     ? {}
@@ -1664,36 +1777,18 @@ function commitVariantQueue(candidates, mode, rows) {
   toast(`Đã thêm/cập nhật ${rows.length} job cho ${candidates.length} candidate · queue hiện có ${uniqueCandidates} candidate ${bodongModes[mode][0]}.`);
 }
 
-function removeSelectedCandidates() {
-  if (state.showingDemo) return toast("Hãy quay lại dữ liệu thật trước khi loại candidate.", true);
-  const ids = [...state.selectedIds].filter((id) => (state.result?.candidates ?? []).some((candidate) => candidate.candidateId === id));
-  if (!ids.length) return toast("Chưa tick candidate nào.", true);
-  const affectedDownstream = (state.promptLab.queue ?? []).some((row) => ids.includes(row.candidateId));
-  const detail = affectedDownstream ? " Queue liên quan cũng sẽ được loại." : "";
-  if (!window.confirm(`Loại ${ids.length} candidate khỏi phiên hiện tại?${detail}`)) return;
-  const pruned = pruneCandidateWorkspace({
-    result: state.result,
-    collectedItems: state.collectedItems,
-    queue: state.promptLab.queue,
-  }, ids);
-  state.result = pruned.result;
-  state.liveResult = state.result;
-  state.collectedItems = pruned.collectedItems;
-  state.promptLab.queue = pruned.queue;
-  state.selectedIds.clear();
-  if (pruned.removedUrls.size) {
-    $("#refs").value = $("#refs").value.split(/\r?\n/).map((value) => value.trim())
-      .filter((value) => value && !pruned.removedUrls.has(value)).join("\n");
+async function removeSelectedCandidates() {
+  if (!state.showingDemo) {
+    try { await changeMerchIdeaStatus([...state.merchSelectedIds], 'ARCHIVED'); state.merchSelectedIds.clear(); renderMerchLibrary(); }
+    catch (error) { toast(error.message, true); }
+    return;
   }
-  syncExecutionMode();
-  renderCandidates(state.result);
-  renderPromptLab();
-  scheduleRunSave();
-  toast(`Đã loại ${pruned.removedCandidates.length} candidate khỏi phiên hiện tại.`);
+  if (state.showingDemo) return toast("Hãy quay lại dữ liệu thật trước khi loại candidate.", true);
 }
 
 function renderPromptLab() {
   $("#prompt-lab-workspace").hidden = false;
+  renderIdeaInputs();
   renderExecutionQueue();
   renderBodongOutputReview();
 }
@@ -2743,7 +2838,7 @@ async function saveCurrentRun() {
   const queryForm = captureQueryForm();
   const refs = $("#refs").value;
   if (!queryForm.keyword.trim() && !queryForm.directValue.trim() && !state.plan && !state.result && !refs.trim()
-    && !(state.promptLab.queue ?? []).length
+    && !(state.promptLab.queue ?? []).length && !(state.promptLab.ideaInputs ?? []).length
     && !state.promptLab.numberSeries?.productUrl && !state.promptLab.numberSeries?.imageUrl && !state.promptLab.numberSeries?.uploadedImageUrl) {
     $("#run-save-status").textContent = "";
     return true;
@@ -2752,6 +2847,7 @@ async function saveCurrentRun() {
     // Allocate the id before the request so a reconnect retry overwrites the
     // same run instead of creating a duplicate session.
     state.activeRunId ??= crypto.randomUUID();
+    const savingRunId = state.activeRunId, savingEpoch = state.runEpoch;
     const seriesAsin = state.promptLab.numberSeries?.productUrl?.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})(?:[/?]|$)/i)?.[1]?.toUpperCase();
     const promptLab = {
       ...state.promptLab,
@@ -2765,6 +2861,7 @@ async function saveCurrentRun() {
           : state.promptLab.numberSeries?.imageUrl ? "Template series · Image URL" : "Phiên chưa đặt tên"),
       data: { queryForm: { ...queryForm, browser: $("#merch-browser").value }, merchChromeJobId: state.merchChromeJobId, plan: state.plan, collectedItems: state.collectedItems, result: state.result, refs, selectedIds: [...state.selectedIds], promptLab },
     }, { retryOnDisconnect: true });
+    if (!runContextIsCurrent(savingRunId, savingEpoch)) return true;
     state.activeRunId = summary.runId;
     $("#run-save-status").textContent = "đã lưu";
     await refreshRunSelector();
@@ -2806,6 +2903,7 @@ function hydrateRun(run) {
   state.liveResult = state.result;
   state.selectedIds = new Set(run.data?.selectedIds ?? []);
   state.promptLab = normalizePromptLabState(run.data?.promptLab, run.runId, state.result);
+  state.promptInputSelection = new Set((state.promptLab.ideaInputs || []).map(x => x.candidateId));
   restoreNumberSeriesState();
   $("#bodong-mode-select").value = state.promptLab.bodongMode;
   if (["redesign_auto", "redesign_style"].includes(state.promptLab.bodongMode)) {
@@ -2955,6 +3053,7 @@ async function createNewRun() {
 }
 
 function clearRunState() {
+  state.promptInputSelection.clear();
   beginRunTransition();
   clearTimeout(state.saveTimer);
   state.restoringRun = true;
@@ -3009,7 +3108,7 @@ function runContextIsCurrent(runId, runEpoch) {
 
 async function deleteCurrentRun() {
   if (!state.activeRunId) return toast("Phiên hiện tại chưa được lưu.", true);
-  if (!window.confirm("Xóa vĩnh viễn phiên hiện tại cùng toàn bộ refs, Template Series, queue, job Bodong và Output Review của riêng phiên này?")) return;
+  if (!window.confirm("Xóa vĩnh viễn phiên thiết kế hiện tại, Template Series, queue, job Bodong và Output Review của riêng phiên này? Thư viện idea Merch/Etsy vẫn được giữ nguyên.")) return;
   try {
     const deleted = await deleteApi(`/v1/runs/${encodeURIComponent(state.activeRunId)}`);
     state.activeRunId = deleted.activeRunId;
@@ -3132,6 +3231,7 @@ function normalizePromptLabState(value, runId = null, result = null) {
   return {
     ownerRunId: runId,
     queue,
+    ideaInputs: ownerMatches && Array.isArray(value?.ideaInputs) ? structuredClone(value.ideaInputs) : [],
     numberSeries: ownerMatches && value?.numberSeries && typeof value.numberSeries === "object"
       ? {
           productUrl: String(value.numberSeries.productUrl ?? ""),

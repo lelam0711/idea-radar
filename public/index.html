@@ -99,19 +99,28 @@
         </div>
 
         <div class="board-header">
-          <div><p id="candidate-board-eyebrow" class="eyebrow">CANDIDATE BOARD</p><h2 id="candidate-board-title">Redesign candidates</h2></div>
+          <div><p id="candidate-board-eyebrow" class="eyebrow">MERCH IDEA LIBRARY</p><h2 id="candidate-board-title">Thư viện idea Merch</h2><small>Lưu lâu dài · độc lập với phiên thiết kế</small></div>
           <div class="board-actions">
-            <button id="candidate-select-visible" class="vision-action" type="button">Tick tất cả</button>
+            <button id="candidate-select-visible" class="vision-action" type="button">Tick trang này</button>
             <button id="vision-clear-selection" class="vision-action" type="button">Bỏ tick</button>
             <span id="vision-selection-summary" class="vision-selection-summary">Đã tick 0</span>
           </div>
         </div>
         <div class="candidate-selection-actions">
-          <div><strong>Đưa candidates vào queue</strong><small>Tick mẫu → chọn Auto hoặc Style → đưa thẳng vào queue.</small></div>
+          <div><strong>Chọn idea cho Prompt Lab</strong><small>Idea vẫn giữ trong thư viện; cấu hình design tại Prompt Lab.</small></div>
           <select id="candidate-promptless-mode" aria-label="Mode cho candidates"><option value="redesign_auto">Redesign Auto · VIP ưu tiên</option><option value="redesign_style">Redesign Style · VIP</option></select>
-          <button id="add-selected-promptless" class="vision-action" type="button" disabled>Đưa ảnh đã tick vào Queue</button>
-          <button id="remove-selected-candidates" class="vision-action danger" type="button" disabled>Loại mẫu đã tick</button>
+          <button id="add-selected-promptless" class="vision-action" type="button" disabled>Đưa vào Prompt Lab</button>
+          <button id="remove-selected-candidates" class="vision-action danger" type="button" disabled>Lưu trữ đã tick</button>
         </div>
+        <div class="merch-library-tools">
+          <input id="merch-library-query" aria-label="Tìm idea Merch" placeholder="Tìm title, ASIN, brand hoặc keyword…">
+          <select id="merch-library-status" aria-label="Trạng thái idea Merch"><option value="ACTIVE">Đang theo dõi</option><option value="ALL">Tất cả</option><option value="NEW">Chưa xem</option><option value="WORTH_DOING">Đáng làm</option><option value="QUEUED">Đã đưa sang Prompt Lab</option><option value="ARCHIVED">Lưu trữ</option><option value="IGNORED">Bỏ qua</option></select>
+          <select id="merch-library-source" aria-label="Keyword nguồn Merch"><option value="">Mọi keyword nguồn</option></select>
+          <select id="merch-library-sort" aria-label="Sắp xếp thư viện Merch"><option value="updated_desc">Cập nhật mới nhất</option><option value="sales_desc">Sales 30 ngày ↓</option><option value="price_desc">Giá ↓</option></select>
+          <select id="merch-bulk-status" aria-label="Đổi trạng thái Merch"><option value="WORTH_DOING">Đáng làm</option><option value="NEW">Chưa xem / Khôi phục</option><option value="ARCHIVED">Lưu trữ</option><option value="IGNORED">Bỏ qua</option></select><button id="merch-apply-status" type="button">Áp dụng cho đã tick</button>
+          <button id="merch-library-refresh" type="button">Đồng bộ thư viện</button>
+        </div>
+        <div class="etsy-library-pager"><button id="merch-library-prev" type="button">← Trước</button><span id="merch-library-page"></span><button id="merch-library-next" type="button">Sau →</button></div>
         <details id="variant-factory" class="variant-factory">
           <summary><div><strong>Nhân bản Redesign Auto</strong><small>Tick một hoặc nhiều candidate; chọn số bản Auto cho mỗi mẫu rồi thêm vào queue.</small></div><span id="variant-source-status">Chưa chọn mẫu</span></summary>
           <div class="variant-factory-grid">
@@ -146,7 +155,7 @@
           <article><span>Đã tìm thấy</span><strong id="metric-total">0</strong><small>unique refs</small></article>
           <article><span>Đã tick</span><strong id="metric-selected">0</strong><small>selected candidates</small></article>
           <article><span>Có ảnh nguồn</span><strong id="metric-images">0</strong><small>ready for Bodong</small></article>
-          <article><span>Trong queue</span><strong id="metric-queue">0</strong><small>current session</small></article>
+          <article><span>Lưu trữ / Bỏ qua</span><strong id="metric-queue">0</strong><small>có thể khôi phục</small></article>
         </div>
 
         <div id="candidate-grid" class="candidate-grid">
@@ -282,9 +291,7 @@
           </div>
           <div class="etsy-library-actions">
             <span id="etsy-selection-summary">Đã tick 0</span>
-            <select id="etsy-queue-mode" aria-label="Mode queue Etsy"><option value="redesign_auto">Redesign Auto · VIP ưu tiên</option><option value="redesign_style">Redesign Style · VIP</option></select>
-            <button id="etsy-add-board" type="button" disabled>Đưa vào Candidate Board</button>
-            <button id="etsy-add-queue" class="secondary" type="button" disabled>Đưa thẳng vào Queue</button>
+            <button id="etsy-add-queue" class="secondary" type="button" disabled>Đưa vào Prompt Lab</button>
             <button id="etsy-delete-listings" class="danger" type="button" disabled>Bỏ qua · không nhập lại</button>
             <button id="etsy-refresh-selected" type="button">Cập nhật đã tick</button>
             <button id="etsy-refresh-stale" type="button">Cập nhật mẫu quá hạn 7 ngày</button>
@@ -307,6 +314,12 @@
     <section id="prompt-lab-view" class="prompt-lab-view" hidden>
       <div class="prompt-lab-header"><div><p class="eyebrow">PROMPT LAB</p><h2>Template Series &amp; Queue Bodong</h2><p>Tạo Template Series hoặc đưa candidates vào Redesign Auto/Style, sau đó gửi queue và theo dõi kết quả.</p></div><span class="plan-icon">✦</span></div>
       <div id="prompt-lab-workspace">
+        <section id="prompt-lab-idea-inputs" class="idea-input-panel">
+          <h3>Idea đã chọn · Merch &amp; Etsy</h3><p>Chọn mẫu tại thư viện rồi cấu hình job ở đây. Xóa khỏi vùng này không xóa idea trong thư viện hay job đã tạo.</p>
+          <div class="idea-input-actions"><button id="prompt-input-select-all" type="button">Tick tất cả</button><button id="prompt-input-clear" type="button">Bỏ tick</button><span id="prompt-input-count">0 idea</span><button id="prompt-input-remove" type="button">Bỏ mẫu đã tick khỏi Prompt Lab</button></div>
+          <div id="prompt-input-list" class="idea-input-list"></div>
+          <div id="prompt-input-config" class="idea-input-actions"><span>Mode thiết kế</span><button id="prompt-input-create" type="button">Tạo 1 job / mẫu đã tick</button></div>
+        </section>
         <details class="number-series-panel">
           <summary class="number-series-head"><div><p class="eyebrow">TEMPLATE SERIES</p><h3>Scale design theo danh sách giá trị</h3><small>Dùng cho số, nickname gia đình, giống chó, nghề nghiệp hoặc niche. Mỗi giá trị tạo một queue item với khóa nội dung riêng.</small></div><div class="number-series-summary-actions"><span class="number-series-badge">Series 0 token · AI tùy chọn</span><span class="number-series-toggle" aria-hidden="true">Mở</span></div></summary>
           <div class="number-series-form">

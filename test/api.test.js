@@ -155,4 +155,22 @@ test("serves health and candidate discovery over HTTP", async (t) => {
   const body = await response.json();
   assert.equal(body.run.uniqueCandidates, 1);
   assert.equal(body.candidates[0].analysis.quote, "TEACHER LIFE");
+  const base = baseUrl;
+  const savedResponse = await fetch(`${base}/v1/runs`, { method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({data:{queryForm:{keyword:'teacher'},result:body,promptLab:{queue:[{rowId:'keep'}]}}}) });
+  assert.equal(savedResponse.status,200);
+  const saved = await savedResponse.json();
+  let library = await fetch(`${base}/v1/merch/library`).then(r=>r.json());
+  assert.equal(library.ideas.length,1);
+  const archived = await fetch(`${base}/v1/merch/library`,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({candidateIds:[library.ideas[0].candidateId],patch:{workflowStatus:'ARCHIVED'}})});
+  assert.equal(archived.status,200);
+  library = await fetch(`${base}/v1/merch/library`).then(r=>r.json());
+  assert.equal(library.ideas[0].workflowStatus,'ARCHIVED');
+  const original = await fetch(`${base}/v1/runs/${saved.runId}`).then(r=>r.json());
+  assert.deepEqual(original.data.promptLab.queue,[{rowId:'keep'}]);
+  const forbidden = await fetch(`${base}/v1/merch/library`,{method:'PATCH',headers:{'content-type':'application/json',origin:'https://external.example'},body:'{}'});
+  assert.equal(forbidden.status,400);
+  const deleted = await fetch(`${base}/v1/runs/${saved.runId}`, {method:'DELETE'});
+  assert.equal(deleted.status,200);
+  assert.equal((await fetch(`${base}/v1/merch/library`).then(r=>r.json())).ideas.length,1);
 });

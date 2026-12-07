@@ -62,6 +62,9 @@ for(const summary of index.runs ?? []) {
 json(join(root,"data/runs/index.json"),index);
 const library=capturedJson(join(sourceData,"etsy-spy/library.json"),{version:2,shops:[],listings:[]});
 json(join(root,"data/etsy-spy/library.json"),library);
+const merchLibrary=capturedJson(join(sourceData,"merch-spy/library.json"),{version:1,ideas:[],migrations:{}});
+json(join(root,"data/merch-spy/library.json"),merchLibrary);
+for(const match of JSON.stringify(merchLibrary).matchAll(/\/v1\/media\/uploads\/([0-9a-f-]{36}\.(?:png|jpg|webp))/ig)) uploadIds.add(match[1]);
 for(const id of uploadIds) {
   const path=join(sourceData,"uploads",id);
   if(!existsSync(path)) throw new Error(`Candidate input image is missing: ${id}`);

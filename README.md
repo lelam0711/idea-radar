@@ -137,6 +137,12 @@ searchProvider.search(keyword, context) -> Array<SourceItem>
 pageExtractor.extract(url, context) -> Array<SourceItem>
 ```
 
+## Thư viện idea và Prompt Lab
+
+Merch Spy và Etsy Spy là thư viện độc lập với các phiên thiết kế. Merch tự nhập candidates từ các phiên cũ vào `%LOCALAPPDATA%\IdeaRadar\merch-spy\library.json`, chống trùng theo marketplace + ASIN (hoặc link ảnh), giữ keyword nguồn, ghi chú, trạng thái và ngày cập nhật. Quét thêm bổ sung/cập nhật thư viện; xóa phiên hoặc queue không xóa idea. Lưu trữ/Bỏ qua có thể khôi phục trong bộ lọc trạng thái. File thư viện lỗi sẽ chặn ghi, không bị coi là thư viện rỗng; bản hợp lệ trước đó giữ ở `library.json.bak`.
+
+Tick idea trong một trong hai Spy → **Đưa vào Prompt Lab** → chọn các ảnh tại **Idea đã chọn** → chọn mode và tạo 1 job/mẫu hoặc mở khối nhân bản Auto/Style. Đây là bản chụp ảnh/title tại lúc chọn, không di chuyển/xóa nguồn; chọn lại không tạo trùng đầu vào. Vùng đầu vào và queue lưu theo phiên. Queue khác mode không tự bị xóa để nhường chỗ; tạo phiên khác nếu muốn chạy một mode khác. Luồng gửi/tracking vẫn dùng Bodong trên aidesignmmo.com như trước.
+
 ## Chọn thư mục lưu PNG
 
 Trong Output Review, bấm **Chọn / đổi thư mục** để duyệt thư mục ngay trong Idea Radar, không mở hộp thoại Windows/Chrome. Bấm tên thư mục con hoặc **Lên một cấp**; cũng có thể dán đường dẫn đầy đủ rồi bấm **Mở thư mục**. Để tạo thư mục con, bấm **Tạo thư mục mới**, nhập tên và bấm **Tạo và mở**. Tên trùng/không hợp lệ sẽ được báo lỗi, không ghi đè. Bấm **Dùng thư mục này** để lưu bền vững; **Hủy** hoặc Escape giữ nguyên lựa chọn cũ (không xóa thư mục vừa tạo). Thư mục nằm trên máy đang chạy server Idea Radar. Không cần cấp quyền Chrome hoặc reload Companion. File tải xuống giữ tên gốc và không ghi đè file đã có.

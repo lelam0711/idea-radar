@@ -6,6 +6,7 @@ import { CandidateEngine } from "../engine/candidate-engine.js";
 import { buildMarketplaceQuery } from "../marketplace/query-builder.js";
 import { AmazonCollectorService } from "../marketplace/amazon-collector-service.js";
 import { AmazonChromeJobs } from "../marketplace/amazon-chrome-jobs.js";
+import { MerchIdeaStore } from '../marketplace/merch-idea-store.js';
 import { VisionJobService } from "../vision/vision-job-service.js";
 import { SecureSettingsStore } from "../settings/secure-settings-store.js";
 import { WorkflowSettingsStore } from "../settings/workflow-settings-store.js";
@@ -26,7 +27,8 @@ const privateSettings = new SecureSettingsStore();
 const workflowSettings = new WorkflowSettingsStore();
 const visionJobs = new VisionJobService({ settingsStore: privateSettings });
 const runStore = new RunStore();
-const amazonChromeJobs = new AmazonChromeJobs({ runStore });
+const merchIdeas = new MerchIdeaStore();
+const amazonChromeJobs = new AmazonChromeJobs({ runStore, ideaStore: merchIdeas });
 const bodongJobs = new BodongJobService();
 bodongJobs.disableOutputQa();
 bodongJobs.startMaintenance();
@@ -133,6 +135,19 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
+  if (request.url === '/v1/merch/library' && ['GET', 'PATCH'].includes(request.method)) {
+    response.setHeader('content-type', 'application/json; charset=utf-8');
+    response.setHeader('cache-control', 'no-store');
+    try {
+      assertLocalDownloadRequest(request);
+      let result;
+      if (request.method === 'GET') result = merchIdeas.migrateRuns(runStore);
+      else { const payload = await readJson(request); result = merchIdeas.update(payload.candidateIds, payload.patch); }
+      response.writeHead(200); response.end(JSON.stringify(result));
+    } catch (error) { response.writeHead(400); response.end(JSON.stringify({ error: error.message })); }
+    return;
+  }
+
   if (request.method === "POST" && request.url === "/v1/candidates/discover") {
     response.setHeader("content-type", "application/json; charset=utf-8");
     try {
@@ -151,6 +166,7 @@ const server = http.createServer(async (request, response) => {
         payload.input.source = { ...(payload.input.source ?? {}), ...resolved };
       }
       const result = await engine.discover(payload);
+      if (payload.storeInLibrary === true) merchIdeas.ingest(result.candidates, { query: payload.input?.value });
       response.writeHead(200);
       response.end(JSON.stringify(result));
     } catch (error) {
@@ -180,6 +196,7 @@ const server = http.createServer(async (request, response) => {
       const payload = await readJson(request);
       if (payload.browser !== 'edge') throw new Error('Merch Spy dùng Chrome mặc định. Refresh Idea Radar; chỉ chọn Edge khi cần dự phòng.');
       const result = await amazonCollector.collect(payload);
+      merchIdeas.ingest(result.candidateResult?.candidates, { query: payload.keyword });
       response.writeHead(200);
       response.end(JSON.stringify(result));
     } catch (error) {
@@ -937,8 +954,10 @@ const server = http.createServer(async (request, response) => {
     response.setHeader("content-type", "application/json; charset=utf-8");
     try {
       const payload = await readJson(request);
+      const summary = runStore.saveRun(payload);
+      merchIdeas.ingestRun(runStore.getRun(summary.runId));
       response.writeHead(200);
-      response.end(JSON.stringify(runStore.saveRun(payload)));
+      response.end(JSON.stringify(summary));
     } catch (error) {
       response.writeHead(400);
       response.end(JSON.stringify({ error: error.message }));
@@ -963,10 +982,14 @@ const server = http.createServer(async (request, response) => {
       }
       if (request.method === "DELETE" && !runRoute[2]) {
         const run = runStore.getRun(runId);
+        merchIdeas.migrateRuns(runStore);
         const uploadedImageId = uploadedImageIdFromRun(run);
+        const uploadIsShared = uploadedImageId && (merchIdeas.referencesUpload(uploadedImageId)
+          || runStore.listRuns().runs.some(summary => summary.runId !== runId
+            && JSON.stringify(runStore.getRun(summary.runId).data).includes(`/v1/media/uploads/${uploadedImageId}`)));
         const bodong = bodongJobs.deleteRunData(runId);
         amazonChromeJobs.deleteRunData(runId);
-        const uploadRemoved = uploadedImageId ? localImages.delete(uploadedImageId) : false;
+        const uploadRemoved = uploadedImageId && !uploadIsShared ? localImages.delete(uploadedImageId) : false;
         const deleted = runStore.deleteRun(runId);
         response.writeHead(200);
         response.end(JSON.stringify({ ...deleted, removed: { ...bodong, uploadsRemoved: uploadRemoved ? 1 : 0 } }));

@@ -29,7 +29,8 @@ function prepareRelatedResume(job) {
   cp.sourceRows = null; cp.childIndex = 0; cp.relatedReadPolicyVersion = 2;
 }
 export class AmazonChromeJobs {
-  constructor({ baseDirectory = defaultDataDirectory(), runStore, now = () => Date.now() } = {}) {
+  constructor({ baseDirectory = defaultDataDirectory(), runStore, ideaStore, now = () => Date.now() } = {}) {
+    this.ideaStore = ideaStore;
     this.directory = join(baseDirectory, 'amazon-chrome-jobs'); this.baseDirectory = baseDirectory; this.runStore = runStore; this.now = now;
   }
   read(id) {
@@ -127,6 +128,7 @@ export class AmazonChromeJobs {
         report.total = report.items.length; report.collectionMode = job.config.collectionMode;
         job.result = await new AmazonCollectorService({ runWorker: async () => report }).collect(job.payload);
         job.result.candidateResult.run.chromeJobId = job.jobId;
+        this.ideaStore?.ingest(job.result.candidateResult.candidates, { query: job.payload.keyword || job.result.plan?.keyword, runId: job.runId });
       }
       job.status = event.type === 'complete' ? 'COMPLETED' : event.type === 'pause' ? 'BLOCKED' : 'FAILED';
       if (job.result && this.runStore) {
